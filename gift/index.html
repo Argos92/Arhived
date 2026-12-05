@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f1e6">
+<meta name="description" content="История семьи в подарок родителям, бабушке и дедушке. Интерактивная страница и генеалогическое древо для печати. Подготовка за 3–5 дней после согласования задачи.">
+<title>История семьи в подарок — Архивед</title>
+<link rel="canonical" href="https://arhived.ru/gift/">
+<link rel="icon" type="image/svg+xml" sizes="any" href="../assets/favicon.svg?v=20261109-square">
+<style>
+:root{--paper:#f7f1e6;--ink:#382a20;--muted:#857360;--accent:#a65c37;--line:#ddcdb5;--olive:#778264}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.7 Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
+.wrap{max-width:1240px;margin:auto;padding-inline:36px}
+header{height:100px;display:flex;align-items:center;justify-content:space-between;gap:25px}
+.logo{font:bold 36px Georgia,serif;letter-spacing:-1.5px;white-space:nowrap}
+.logo span{color:var(--accent)}
+nav{display:flex;gap:26px;font-size:12px;color:var(--muted)}
+nav a:hover{color:var(--accent)}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:22px;border:1px solid #9d5430;border-radius:30px;padding:13px 23px;background:linear-gradient(#b66c43,#974c29);color:#fff9ed;font:16px Georgia,serif;transition:transform .2s,box-shadow .2s}
+.button:hover{transform:translateY(-2px);box-shadow:0 7px 18px #8e492323}
+.button.small{font-size:13px;padding:10px 18px}
+.link{display:inline-block;border-bottom:1px solid #bda17e;padding-bottom:3px;color:var(--accent);font-size:12px}
+.eyebrow{font-size:9px;letter-spacing:2px;color:var(--accent);margin:0 0 20px}
+h1,h2,h3{font-family:Georgia,serif;font-weight:400;line-height:1.12}
+h1{font-size:62px;letter-spacing:-2px;margin:0 0 25px}
+h2{font-size:43px;letter-spacing:-1.3px;margin:0 0 23px}
+h3{font-size:28px;margin:0 0 15px}
+em{color:#8a795d}
+p{margin:0 0 18px}
+.copy{font-size:14px;line-height:1.9;color:var(--muted)}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:45px;align-items:center;padding-top:35px;padding-bottom:70px}
+.hero-copy>p:not(.eyebrow){max-width:470px}
+.hero-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:28px}
+.deadline-small{display:flex;gap:13px;align-items:center;margin-top:28px}
+.deadline-small>span{font:38px Georgia;color:var(--olive)}
+.deadline-small strong{display:block;font-weight:400;font-size:14px}
+.deadline-small small{display:block;color:var(--muted);font-size:9px}
+.hero-art{position:relative;min-height:590px;border-radius:150px 5px 5px 5px;background:radial-gradient(ellipse at 20% 20%,#fff6e3,#e5d6bb 70%);display:flex;align-items:center;justify-content:center;padding:45px;overflow:hidden}
+.hero-art:after{content:"";position:absolute;bottom:0;left:0;right:0;height:80px;background:linear-gradient(#c6a57b,#9e774f);opacity:.45}
+.frame{background:linear-gradient(135deg,#79543a,#37271b);padding:13px;box-shadow:15px 20px 30px #39271635;position:relative;z-index:1;transform:rotate(4deg)}
+.frame svg{display:block;width:100%;height:auto;border:9px solid #ebdfc7;background:#fbf5e9}
+.hero-art .frame{max-width:330px}
+.gift-label{position:absolute;bottom:70px;left:15px;padding:18px 22px;background:#fffaf0;border:1px solid var(--line);border-radius:5px;box-shadow:0 8px 20px #68442015;transform:rotate(-4deg);z-index:2}
+.gift-label small{font-size:7px;letter-spacing:2px;color:#a38764;display:block}
+.gift-label strong{display:block;font:22px Georgia;margin-top:7px}
+.strip{border-block:1px solid var(--line)}
+.strip .wrap{display:flex;justify-content:space-between;gap:20px;padding-block:19px;font:15px Georgia;color:#927b5c;flex-wrap:wrap}
+.section{padding-block:75px}
+.meaning{display:grid;grid-template-columns:1fr 1.2fr;gap:90px}
+.meaning .large{font:23px/1.65 Georgia;color:#756047}
+.section-head{display:flex;justify-content:space-between;gap:60px;align-items:flex-end;margin-bottom:35px}
+.section-head h2{margin:0}
+.section-head>p{max-width:330px;margin:0}
+.soft{background:#eae5d750}
+.formats{display:grid;grid-template-columns:1fr 1fr;gap:27px}
+.card{border:1px solid var(--line);border-radius:9px;background:#fffaf0;overflow:hidden;min-width:0}
+.card-body{padding:28px}
+.number{font-size:8px;letter-spacing:1.7px;color:#a18157;display:block;margin-bottom:14px}
+.card .copy{font-size:13px}
+.digital{padding:25px;background:#e4decd}
+.browser-bar{background:#fffaf2;border:1px solid #d7c6aa;border-radius:6px 6px 0 0;padding:9px 13px;font-size:9px;display:flex;justify-content:space-between;color:#a48c6b}
+.mini-map{position:relative;height:235px;background:repeating-linear-gradient(0deg,transparent 0 39px,#c8ceb14d 40px),repeating-linear-gradient(90deg,#e5e6d4 0 49px,#c8ceb14d 50px);overflow:hidden}
+.mini-map svg{position:absolute;inset:0;width:100%;height:100%}
+.mini-person{position:absolute;padding:10px 14px;background:#fffbf1;border:1px solid #d3bea0;border-radius:5px;box-shadow:0 5px 15px #76543315;font:14px Georgia}
+.mini-person small{font:8px Arial;display:block;color:#a08765;margin-top:5px}
+.person-a{left:10%;top:26%}.person-b{right:8%;bottom:19%}
+.year{position:absolute;bottom:8px;right:13px;font:33px Georgia;color:#7f886d}
+.mini-footer{background:#fffaf0;padding:13px;border:1px solid #d7c6aa;border-radius:0 0 6px 6px;display:flex;gap:15px;align-items:center;font-size:8px;color:#aa9272}
+.mini-footer i{height:2px;background:#ac7146;flex:1}
+.paper-preview{height:331px;background:linear-gradient(135deg,#eee3cf,#d9ccb1);display:flex;align-items:center;justify-content:center;padding:22px}
+.paper-preview .frame{width:195px;padding:9px}
+.paper-preview .frame svg{border-width:6px}
+.prints{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.poster-stage{height:440px;background:linear-gradient(135deg,#efe4cf,#decaab);border-radius:8px;display:flex;justify-content:center;align-items:center;padding:32px;position:relative;overflow:hidden}
+.poster-stage .frame{height:100%;width:auto;transform:rotate(-3deg)}
+.poster-stage svg{height:100%;width:auto;max-width:100%}
+.fan-stage{background:linear-gradient(135deg,#e5e5d7,#d3d5bf)}
+.fan-stage .frame{height:auto;width:100%;transform:rotate(3deg)}
+.fan-stage svg{height:auto;width:100%}
+.enlarge{position:absolute;bottom:14px;right:14px;padding:5px 13px;border:1px solid #d7c5a7;border-radius:25px;background:#fff9ecee;font-size:10px;color:#92734b}
+.print-body{padding-top:25px}
+.print-body .copy{font-size:13px}
+.print-actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.outline{border:1px solid #bea17c;border-radius:25px;background:none;padding:9px 17px;color:#965d36;font:13px Georgia}
+.fine{font-size:10px;line-height:1.8;color:#a18a6b}
+.examples-note{margin-top:25px;max-width:1000px}
+.time-section{background:#e3e4d1}
+.time-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;padding-block:55px}
+.time-big{border-left:1px solid #c3c5a8;padding-left:65px}
+.time-big strong{font:95px/1 Georgia;color:#6e795b;letter-spacing:-4px;white-space:nowrap}
+.time-big strong span{font-size:33px;letter-spacing:0}
+.time-big p{font:19px/1.5 Georgia;color:#7a8267;margin-top:18px}
+.time-big .fine{max-width:350px;color:#8c9278}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:40px}
+.steps article{border-top:1px solid #cdb998;padding-top:20px}
+.steps article>span{font:italic 34px Georgia;color:#a88659}
+.steps h3{font-size:23px;margin-top:20px}
+.steps p{font-size:13px;color:var(--muted)}
+.order{display:grid;grid-template-columns:1.2fr 1fr;gap:60px;background:#eddfc6;border:1px solid #dfccad;border-radius:8px;padding-block:45px}
+.order ul{list-style:none;padding:0;color:#8c7353;font-size:13px}
+.order li{margin:9px 0}.order li:before{content:"✓";color:#a56c43;margin-right:10px}
+.price-card{background:#fff9ed;border:1px solid #ddc7a5;border-radius:7px;padding:30px;align-self:center}
+.price{font:61px Georgia;color:#5b402a;letter-spacing:-2px;margin:12px 0 8px}
+.price span{font-size:34px}
+.price-card .button{width:100%;margin:15px 0}
+.faq{display:grid;grid-template-columns:1fr 1.4fr;gap:70px}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+details:first-child{border-top:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;font:17px/1.5 Georgia}
+summary:after{content:"+";color:var(--accent)}
+details[open] summary:after{content:"−"}
+details p{font-size:12px;line-height:1.9;color:var(--muted);margin:14px 0 0}
+.closing{text-align:center;border-top:1px solid var(--line);padding-block:45px 65px}
+.closing>span{font-size:36px;color:#ad8759}
+.closing h2{font-size:37px;margin-top:15px}
+footer{display:flex;justify-content:space-between;gap:20px;align-items:center;border-top:1px solid var(--line);padding-block:28px;font-size:10px;color:var(--muted);flex-wrap:wrap}
+footer .logo{font-size:29px;color:var(--ink)}
+dialog{width:calc(100% - 32px);max-width:540px;max-height:90vh;border:1px solid #cfb997;border-radius:12px;padding:35px;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#302316a6;backdrop-filter:blur(4px)}
+.close{position:absolute;top:7px;right:12px;border:0;background:none;font-size:30px;color:#937a5b}
+dialog h2{font-size:35px}
+label{display:block;font-size:12px;color:#8b7153;margin:16px 0}
+input,textarea{display:block;width:100%;border:1px solid #d3bfa1;background:#fffbf3;border-radius:5px;padding:12px;margin-top:6px;color:var(--ink)}
+input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+textarea{resize:vertical}
+form>.button{width:100%;margin-top:8px}
+button:disabled{opacity:.6;cursor:default;transform:none}
+#status{font-size:12px;line-height:1.8;margin-top:15px;color:#8c633c}
+#preview{max-width:950px}
+#preview h2{font-size:29px;margin-bottom:8px}
+.preview-art{height:60vh;background:#e7ddc9;overflow:auto;padding:15px;margin-block:20px}
+.preview-art svg{display:block;max-width:100%;height:100%;width:auto;margin:auto}
+.preview-actions{display:flex;gap:15px;align-items:center;flex-wrap:wrap}
+.reveal{animation:appear .7s both}
+@keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(max-width:1000px){
+.wrap{padding-inline:25px}h1{font-size:52px}h2{font-size:38px}.hero{gap:25px}.hero-art{min-height:550px;padding:30px}.hero-art .frame{max-width:290px}.meaning{gap:50px}.section-head{gap:35px}.time-big{padding-left:35px}.time-big strong{font-size:78px}.order{margin-inline:25px;width:calc(100% - 50px);gap:35px}.poster-stage{height:390px;padding:25px}
+}
+@media(max-width:760px){
+nav{display:none}.hero{grid-template-columns:1fr;padding-top:25px;gap:35px}h1{font-size:57px}.hero-art{min-height:0;height:460px;border-radius:80px 5px 5px 5px}.hero-art .frame{max-width:250px}.strip .wrap{justify-content:center;font-size:13px;gap:10px 25px}.section{padding-block:50px}.meaning{grid-template-columns:1fr;gap:10px}.section-head{display:block}.section-head>p{max-width:100%;margin-top:20px}.formats{gap:20px}.digital{padding:15px}.mini-person{font-size:11px;padding:8px}.mini-person small{font-size:6px}.card-body{padding:23px}.card-body h3{font-size:25px}.paper-preview{height:311px}.prints{gap:22px}.poster-stage{height:330px;padding:23px}.frame{padding:8px}.frame svg{border-width:5px}.time-grid{gap:30px}.time-big strong{font-size:64px}.time-big strong span{font-size:24px}.steps{gap:24px}.steps h3{font-size:21px}.order{gap:25px}.price-card{padding:23px}.price{font-size:49px}.faq{gap:30px}
+}
+@media(max-width:520px){
+.wrap{padding-inline:20px}header{height:80px;gap:12px}.logo{font-size:31px}.button.small{font-size:11px;padding:9px 13px}h1{font-size:46px;letter-spacing:-1.7px}h2{font-size:34px}.eyebrow{font-size:8px;letter-spacing:1.6px}.copy{font-size:13px}.hero{padding-bottom:40px}.hero-actions{gap:18px}.hero-actions .button{width:100%}.hero-art{height:390px}.hero-art .frame{max-width:220px}.gift-label{left:8px;bottom:35px;padding:13px 17px}.gift-label strong{font-size:20px}.deadline-small small{font-size:8px}.section{padding-block:42px}.meaning .large{font-size:21px}.formats,.prints,.steps,.time-grid,.order,.faq{grid-template-columns:1fr}.formats{gap:25px}.digital{padding:20px}.mini-person{font-size:13px}.mini-person small{font-size:7px}.paper-preview{height:325px}.card-body h3{font-size:29px}.prints{gap:35px}.poster-stage{height:430px;padding:33px}.fan-stage{height:300px;padding:24px}.time-grid{padding-block:40px;gap:25px}.time-big{border-left:0;border-top:1px solid #c3c5a8;padding:25px 0 0}.time-big strong{font-size:78px}.time-big strong span{font-size:29px}.steps{gap:24px;margin-top:30px}.steps article{padding-left:50px;position:relative}.steps article>span{position:absolute;left:0;top:20px;font-size:28px}.steps h3{margin-top:0;font-size:23px}.order{margin-inline:14px;width:calc(100% - 28px);padding:27px 22px;gap:22px}.price{font-size:58px}.faq{gap:0}.faq h2{margin-bottom:28px}.closing h2{font-size:31px}footer{gap:15px}dialog{padding:30px 22px}dialog h2{font-size:31px}input,textarea{font-size:16px}.preview-art{height:55vh}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+<a class="logo" href="../">архивед<span>.</span></a>
+<nav aria-label="Навигация">
+<a href="#formats">Что подарить</a>
+<a href="#prints">Печатные примеры</a>
+<a href="#steps">Как заказать</a>
+</nav>
+<button class="button small" data-open>Подготовить подарок →</button>
+</header>
+
+<main>
+<section class="hero wrap reveal">
+<div class="hero-copy">
+<p class="eyebrow">РОДИТЕЛЯМ · БАБУШКАМ · ДЕДУШКАМ</p>
+<h1>Подарите родным<br>историю,<br><em>которая начинается<br>с них.</em></h1>
+<p class="copy">Соберём историю вашей семьи в интерактивную страницу и подготовим красивое древо для печати. Подарок, который хочется рассматривать вместе и передавать дальше.</p>
+<div class="hero-actions">
+<button class="button" data-open>Подготовить подарок →</button>
+<a class="link" href="#formats">Посмотреть, что внутри ↓</a>
+</div>
+<div class="deadline-small">
+<span aria-hidden="true">◷</span>
+<div><strong>Готовим за 3–5 дней</strong><small>после получения данных и согласования задачи</small></div>
+</div>
+</div>
+<div class="hero-art">
+<div class="frame" data-poster="classic" aria-label="Пример семейного древа"></div>
+<div class="gift-label"><small>ДЛЯ ВАШЕЙ СЕМЬИ</small><strong>Имена. Судьбы. Память.</strong></div>
+</div>
+</section>
+
+<div class="strip"><div class="wrap">
+<span>К юбилею</span><span>На день рождения</span><span>К Новому году</span><span>На годовщину</span>
+</div></div>
+
+<section class="section wrap meaning">
+<div><p class="eyebrow">ПОДАРОК С ЛИЧНОЙ ИСТОРИЕЙ</p><h2>«Это ведь<br><em>наша семья».</em></h2></div>
+<div>
+<p class="large">Знакомая фамилия на старом документе. Город, из которого приехал дедушка. Имя прабабушки, о которой давно хотели узнать больше.</p>
+<p class="copy">Бережно соберём известные сведения, проверим доступные архивные источники и оформим находки так, чтобы ими было приятно поделиться с самыми близкими.</p>
+</div>
+</section>
+
+<section class="soft" id="formats"><div class="wrap section">
+<div class="section-head">
+<div><p class="eyebrow">ДВА СПОСОБА СОХРАНИТЬ ПАМЯТЬ</p><h2>Открыть по ссылке.<br><em>Сохранить на бумаге.</em></h2></div>
+<p class="copy">У подарка есть цифровая и печатная стороны. Состав комплекта и оформление согласуем перед началом.</p>
+</div>
+<div class="formats">
+<article class="card">
+<div class="digital">
+<div class="browser-bar"><span>● ● ●</span><span>История вашей семьи</span><span>↗</span></div>
+<div class="mini-map" aria-hidden="true">
+<svg viewBox="0 0 500 235"><path d="M40 210Q160 10 245 140T470 40" fill="none" stroke="#ab7950" stroke-width="2" stroke-dasharray="7 6"/><circle cx="140" cy="92" r="5" fill="#a65c37"/><circle cx="350" cy="145" r="5" fill="#778264"/></svg>
+<div class="mini-person person-a">Иван Соколов<small>Каждое имя — часть истории</small></div>
+<div class="mini-person person-b">Анна Соколова<small>Места, которые помнит семья</small></div>
+<span class="year">1946</span>
+</div>
+<div class="mini-footer"><span>1878</span><i></i><span>2025</span></div>
+</div>
+<div class="card-body">
+<span class="number">01 / ИНТЕРАКТИВНАЯ СТРАНИЦА</span>
+<h3>Семейный архив,<br>который всегда рядом</h3>
+<p class="copy">Древо ближайших поколений, карта известных мест, временная шкала и семейная летопись с источниками. Открывается на телефоне и компьютере.</p>
+<a class="link" href="../family.html" target="_blank" rel="noopener noreferrer">Пример интерактивного результата →</a>
+</div>
+</article>
+<article class="card">
+<div class="paper-preview"><div class="frame" data-poster="classic"></div></div>
+<div class="card-body">
+<span class="number">02 / ПЕЧАТНАЯ ВЕРСИЯ</span>
+<h3>Древо, которое можно<br>подарить в руки</h3>
+<p class="copy">Индивидуальный макет с именами и датами. Его можно распечатать, поместить в раму или добавить в семейный альбом.</p>
+<a class="link" href="#prints">Рассмотреть печатные примеры ↓</a>
+</div>
+</article>
+</div>
+</div></section>
+
+<section class="section wrap" id="prints">
+<div class="section-head">
+<div><p class="eyebrow">ПЕЧАТНЫЕ ПРИМЕРЫ</p><h2>Каждая ветвь —<br><em>чья-то история.</em></h2></div>
+<p class="copy">Выберите настроение подарка. Макет адаптируем к вашей семье и фактически найденным поколениям.</p>
+</div>
+<div class="prints">
+<article>
+<div class="poster-stage">
+<div class="frame" data-poster="classic"></div>
+<button class="enlarge" data-view="classic">Рассмотреть ↗</button>
+</div>
+<div class="print-body">
+<span class="number">ВАРИАНТ 01 · ВЕРТИКАЛЬНЫЙ</span>
+<h3>Классическое древо</h3>
+<p class="copy">Тонкие ветви, тёплая бумага и имена четырёх поколений. Спокойное оформление для семейного кабинета или гостиной.</p>
+<div class="print-actions"><button class="outline" data-view="classic">Открыть пример ↗</button><button class="outline" data-download="classic">Скачать SVG ↓</button></div>
+</div>
+</article>
+<article>
+<div class="poster-stage fan-stage">
+<div class="frame" data-poster="fan"></div>
+<button class="enlarge" data-view="fan">Рассмотреть ↗</button>
+</div>
+<div class="print-body">
+<span class="number">ВАРИАНТ 02 · ГОРИЗОНТАЛЬНЫЙ</span>
+<h3>Веер поколений</h3>
+<p class="copy">От одного имени — к родителям, бабушкам и дедушкам, затем к старшим поколениям. Все ветви рядом в одной композиции.</p>
+<div class="print-actions"><button class="outline" data-view="fan">Открыть пример ↗</button><button class="outline" data-download="fan">Скачать SVG ↓</button></div>
+</div>
+</article>
+</div>
+<p class="fine examples-note">Образцы на вымышленных данных. Макеты рассчитаны на А3; возможна печать с масштабированием. Наличие четырёх поколений в примере не является обещанием объёма находок. Печать, рама, упаковка и доставка согласуются отдельно.</p>
+</section>
+
+<section class="time-section"><div class="wrap time-grid">
+<div><p class="eyebrow">КОГДА ПОДАРОК НУЖЕН СКОРО</p><h2>История семьи —<br><em>к важному дню.</em></h2><p class="copy">Укажите дату праздника в заявке. Согласуем, что успеем подготовить, и поможем выбрать формат вручения.</p></div>
+<div class="time-big"><strong>3–5 <span>дней</span></strong><p>на обзорное исследование<br>и подготовку результата</p><div class="fine">После получения исходных данных и согласования задачи. Расширенный поиск, печать и доставка могут потребовать дополнительного времени.</div></div>
+</div></section>
+
+<section class="section wrap" id="steps">
+<p class="eyebrow">ОТ ИДЕИ ДО ПОДАРКА</p>
+<h2>Начните с того,<br><em>что помнит семья.</em></h2>
+<div class="steps">
+<article><span>01</span><h3>Расскажите о близких</h3><p>Кому готовим подарок, когда праздник, какие имена, даты и места уже известны.</p></article>
+<article><span>02</span><h3>Согласуем задачу</h3><p>Определим ветвь для обзорного поиска, доступные источники и формат подарка. Подтвердим состав, стоимость и срок.</p></article>
+<article><span>03</span><h3>Соберём вашу историю</h3><p>Подготовим интерактивную страницу и согласованный печатный макет. Факты отделим от предположений.</p></article>
+</div>
+</section>
+
+<section class="order wrap">
+<div>
+<p class="eyebrow">ВАШ ПОДАРОК НАЧИНАЕТСЯ ЗДЕСЬ</p>
+<h2>Пусть у родных<br><em>будет своя история.</em></h2>
+<p class="copy">Обзорный поиск по открытым архивам, понятная семейная летопись и оформление результата для ваших близких.</p>
+<ul><li>Интерактивная страница с древом и картой</li><li>Печатное оформление по согласованию</li><li>Источники и пояснения к находкам</li></ul>
+</div>
+<div class="price-card">
+<span class="number">ОБЗОРНЫЙ ПОИСК В ПОДАРОК</span>
+<div class="price">5 760 <span>₽</span></div>
+<p class="copy">Подготовка — 3–5 дней*</p>
+<button class="button" data-open>Обсудить подарок →</button>
+<p class="fine">Без оплаты на сайте. Состав результата, стоимость печатного макета, печати, рамы и доставки согласуются до заказа.</p>
+</div>
+</section>
+
+<section class="section wrap faq">
+<div><p class="eyebrow">ПЕРЕД ПЕРВЫМ ШАГОМ</p><h2>О подарке<br><em>без недомолвок.</em></h2></div>
+<div>
+<details><summary>Что именно получит получатель подарка?</summary><p>По согласованному составу — индивидуальную страницу с историей семьи, древом, картой и источниками. Для печатного подарка подготовим выбранный макет. Физическая печать, рама, упаковка и доставка обсуждаются отдельно.</p></details>
+<details><summary>Можно ли всё подготовить за 3–5 дней?</summary><p>Это срок обзорного исследования по доступным открытым данным и подготовки согласованного результата после получения исходных сведений. До начала подтвердим возможность уложиться в срок. Расширенное исследование, печать и доставка могут занять больше времени.</p></details>
+<details><summary>Если я знаю только имя и фамилию?</summary><p>Начать можно с них. Примерные годы, населённые пункты и имена родственников помогут сузить поиск. Сначала оценим, достаточно ли зацепок для выбранной задачи.</p></details>
+<details><summary>Будут найдены все поколения?</summary><p>Количество находок зависит от сохранности и доступности документов. Конкретные записи и число поколений заранее не гарантируются. Покажем найденные сведения, предположения и направления продолжения поиска.</p></details>
+<details><summary>Можно ли сделать сюрприз?</summary><p>Укажите это в заявке. Для первоначального поиска используем предоставленные вами сведения и доступные открытые источники. Вопросы будем обсуждать с вами; контакты получателя не нужны.</p></details>
+</div>
+</section>
+
+<section class="closing wrap">
+<span aria-hidden="true">✧</span>
+<h2>Самое тёплое в подарке —<br><em>узнать в нём свою семью.</em></h2>
+<button class="button" data-open>Подготовить подарок родным →</button>
+</section>
+</main>
+
+<footer class="wrap">
+<a class="logo" href="../">архивед<span>.</span></a>
+<a href="../">Подробнее об архивном поиске →</a>
+<span>© <span id="year"></span> Архивед</span>
+</footer>
+
+<dialog id="request" aria-labelledby="request-title">
+<button class="close" data-close="request" aria-label="Закрыть">×</button>
+<p class="eyebrow">ПОДАРОК, КОТОРЫЙ ОСТАНЕТСЯ В СЕМЬЕ</p>
+<h2 id="request-title">Расскажите,<br><em>кого порадуем.</em></h2>
+<p class="copy">Оставьте контакты, укажите дату праздника и известные сведения о семье. Мы свяжемся, чтобы согласовать задачу.</p>
+<form id="lead-form">
+<label>Ваше имя<input name="name" autocomplete="name" required maxlength="100"></label>
+<label>Номер телефона<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="50" placeholder="+7 (999) 000-00-00"></label>
+<label>Электронный адрес (Email)<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="name@example.com"></label>
+<label>Кому готовим подарок и что исследуем?<textarea name="research" rows="4" required maxlength="5000" placeholder="Кому предназначен подарок, дата праздника, имена родственников, известные годы и места"></textarea></label>
+<p class="fine">Не указывайте паспортные данные и другую чувствительную информацию.</p>
+<button class="button" type="submit">Отправить заявку →</button>
+<p id="status" role="status" aria-live="polite"></p>
+</form>
+</dialog>
+
+<dialog id="preview" aria-labelledby="preview-title">
+<button class="close" data-close="preview" aria-label="Закрыть просмотр">×</button>
+<p class="eyebrow">ПРИМЕР ПЕЧАТНОГО ОФОРМЛЕНИЯ</p>
+<h2 id="preview-title">Классическое древо</h2>
+<p class="fine">Вымышленные имена и даты · векторный макет</p>
+<div class="preview-art" id="preview-art"></div>
+<div class="preview-actions">
+<button class="button" id="print-poster">Печать / сохранить PDF →</button>
+<button class="outline" id="download-poster">Скачать SVG ↓</button>
+</div>
+</dialog>
+
+<script src="../lead-form-config.js"></script>
+<script>
+'use strict';
+
+document.querySelector('#year').textContent=new Date().getFullYear();
+
+const people=[
+ ['Алексей Орлов','1988'],
+ ['Михаил Орлов','1962'],['Елена Орлова','1965'],
+ ['Иван Орлов','1935–2001'],['Мария Орлова','1938–2014'],
+ ['Павел Волков','1930–1998'],['Анна Волкова','1936–2018'],
+ ['Николай Орлов','1905–1972'],['Вера Орлова','1908–1985'],
+ ['Сергей Миронов','1909–1980'],['Ольга Миронова','1912–1990'],
+ ['Пётр Волков','1902–1971'],['Надежда Волкова','1907–1989'],
+ ['Андрей Лебедев','1908–1982'],['Евдокия Лебедева','1910–1991']
+];
+
+function paper(w,h){
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Печатное древо вымышленной семьи Орловых">
+ <rect width="100%" height="100%" fill="#faf5e9"/>
+ <rect x="25" y="25" width="${w-50}" height="${h-50}" fill="none" stroke="#cbb58e"/>
+ <rect x="33" y="33" width="${w-66}" height="${h-66}" fill="none" stroke="#e4d6bd"/>`;
+}
+
+function classicPoster(){
+ let s=paper(900,1273);
+ s+=`<text x="450" y="95" text-anchor="middle" font-family="Georgia,serif" font-size="10" letter-spacing="4" fill="#9b7650">АРХИВЕД · СЕМЕЙНАЯ КОЛЛЕКЦИЯ</text>
+ <text x="450" y="162" text-anchor="middle" font-family="Georgia,serif" font-size="46" fill="#3c3426">Семья Орловых</text>
+ <text x="450" y="202" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="19" fill="#8b896b">Наши корни. Наша история.</text>`;
+ const positions=people.map((_,i)=>{
+  const level=Math.floor(Math.log2(i+1));
+  const offset=i-(2**level-1);
+  return {x:900/(2**level+1)*(offset+1),y:1040-level*225,level};
+ });
+ for(let i=0;i<7;i++){
+  for(const j of [2*i+1,2*i+2]){
+   const a=positions[i],b=positions[j];
+   s+=`<path d="M${a.x} ${a.y-45}C${a.x} ${a.y-150} ${b.x} ${b.y+130} ${b.x} ${b.y+44}" fill="none" stroke="#8b9374" stroke-width="${i<3?2.7:1.7}"/>`;
+  }
+ }
+ people.forEach(([name,date],i)=>{
+  const p=positions[i],w=p.level===3?96:p.level===2?158:182;
+  const h=p.level===3?83:99,parts=name.split(' ');
+  s+=`<rect x="${p.x-w/2}" y="${p.y-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="${i===0?'#eee2ca':'#fffcf3'}" stroke="#bca17b"/>
+  <text x="${p.x}" y="${p.y-12}" text-anchor="middle" font-family="Georgia,serif" font-size="${p.level===3?13:19}" fill="#4c4333">${parts[0]}</text>
+  <text x="${p.x}" y="${p.y+10}" text-anchor="middle" font-family="Georgia,serif" font-size="${p.level===3?12:17}" fill="#4c4333">${parts[1]}</text>
+  <text x="${p.x}" y="${p.y+29}" text-anchor="middle" font-family="Georgia,serif" font-size="${p.level===3?10:12}" fill="#9c825c">${date}</text>`;
+ });
+ s+=`<path d="M450 1090v60m0-20-40 30m40-30 40 30" fill="none" stroke="#8b9374" stroke-width="2"/>
+ <text x="450" y="1190" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="18" fill="#7a7c5f">Сохраняем память. Соединяем поколения.</text>
+ <text x="450" y="1230" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" letter-spacing="1" fill="#a49073">ПРИМЕР ОФОРМЛЕНИЯ · ИМЕНА И ДАТЫ ВЫМЫШЛЕНЫ</text></svg>`;
+ return s;
+}
+
+function fanPoster(){
+ const cx=600,cy=650;
+ const point=(r,a)=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];
+ let s=paper(1200,850);
+ s+=`<text x="600" y="75" text-anchor="middle" font-family="Georgia,serif" font-size="10" letter-spacing="4" fill="#9b7650">АРХИВЕД · СЕМЕЙНАЯ КОЛЛЕКЦИЯ</text>
+ <text x="600" y="126" text-anchor="middle" font-family="Georgia,serif" font-size="41" fill="#3c3426">Из поколения в поколение</text>
+ <text x="600" y="159" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="18" fill="#8b896b">Веер предков семьи Орловых</text>`;
+ let index=1;
+ for(let ring=0;ring<3;ring++){
+  const count=2**(ring+1),inner=[70,205,345][ring],outer=[205,345,475][ring];
+  for(let j=0;j<count;j++){
+   const start=-180+j*180/count,end=-180+(j+1)*180/count;
+   const a=point(inner,start),b=point(outer,start),c=point(outer,end),d=point(inner,end);
+   s+=`<path d="M${a}L${b}A${outer} ${outer} 0 0 1 ${c}L${d}A${inner} ${inner} 0 0 0 ${a}Z" fill="${['#e3e7d1','#eee3cb','#f5ecd9'][(ring+j)%3]}" stroke="#c3ae89" stroke-width="1.4"/>`;
+   const middle=(start+end)/2,[x,y]=point((inner+outer)/2,middle);
+   const [name,date]=people[index++],parts=name.split(' ');
+   s+=`<g transform="translate(${x} ${y}) rotate(${middle+90})">
+   <text y="-7" text-anchor="middle" font-family="Georgia,serif" font-size="${ring===2?14:19}" fill="#4c4333">${parts[0]}</text>
+   <text y="13" text-anchor="middle" font-family="Georgia,serif" font-size="${ring===2?13:17}" fill="#4c4333">${parts[1]}</text>
+   <text y="31" text-anchor="middle" font-family="Georgia,serif" font-size="10" fill="#8f795b">${date}</text></g>`;
+  }
+ }
+ s+=`<circle cx="600" cy="650" r="65" fill="#a45b37"/>
+ <text x="600" y="639" text-anchor="middle" font-family="Georgia,serif" font-size="18" fill="#fff8e8">Алексей</text>
+ <text x="600" y="663" text-anchor="middle" font-family="Georgia,serif" font-size="18" fill="#fff8e8">Орлов</text>
+ <text x="600" y="686" text-anchor="middle" font-family="Georgia,serif" font-size="12" fill="#eedbc3">1988</text>
+ <text x="600" y="770" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="18" fill="#7a7c5f">В каждом имени — начало новой истории.</text>
+ <text x="600" y="811" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" letter-spacing="1" fill="#a49073">ПРИМЕР ОФОРМЛЕНИЯ · ИМЕНА И ДАТЫ ВЫМЫШЛЕНЫ</text></svg>`;
+ return s;
+}
+
+const posters={classic:classicPoster(),fan:fanPoster()};
+const titles={classic:'Классическое древо',fan:'Веер поколений'};
+document.querySelectorAll('[data-poster]').forEach(el=>{
+ el.innerHTML=posters[el.dataset.poster];
+});
+
+const request=document.querySelector('#request');
+document.querySelectorAll('[data-open]').forEach(button=>{
+ button.addEventListener('click',()=>{
+  request.showModal();
+  request.querySelector('input').focus();
+ });
+});
+
+document.querySelectorAll('[data-close]').forEach(button=>{
+ button.addEventListener('click',()=>document.getElementById(button.dataset.close).close());
+});
+
+document.querySelectorAll('dialog').forEach(dialog=>{
+ dialog.addEventListener('click',event=>{
+  if(event.target!==dialog)return;
+  const r=dialog.getBoundingClientRect();
+  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();
+ });
+});
+
+const preview=document.querySelector('#preview');
+let currentPoster='classic';
+
+document.querySelectorAll('[data-view]').forEach(button=>{
+ button.addEventListener('click',()=>{
+  currentPoster=button.dataset.view;
+  document.querySelector('#preview-title').textContent=titles[currentPoster];
+  document.querySelector('#preview-art').innerHTML=posters[currentPoster];
+  preview.showModal();
+ });
+});
+
+function downloadPoster(key){
+ const url=URL.createObjectURL(new Blob([posters[key]],{type:'image/svg+xml;charset=utf-8'}));
+ const a=document.createElement('a');
+ a.href=url;a.download=`arhived-gift-${key}.svg`;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+document.querySelectorAll('[data-download]').forEach(button=>{
+ button.addEventListener('click',()=>downloadPoster(button.dataset.download));
+});
+document.querySelector('#download-poster').addEventListener('click',()=>downloadPoster(currentPoster));
+
+document.querySelector('#print-poster').addEventListener('click',()=>{
+ const win=window.open('','_blank');
+ if(!win){
+  alert('Разрешите всплывающее окно для печати или скачайте SVG.');
+  return;
+ }
+ const orientation=currentPoster==='classic'?'portrait':'landscape';
+ const pageWidth=orientation==='portrait'?'297mm':'420mm';
+ const pageHeight=orientation==='portrait'?'420mm':'297mm';
+ win.document.open();
+ win.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${titles[currentPoster]} — Архивед</title><style>
+ @page{size:A3 ${orientation};margin:0}
+ *{box-sizing:border-box}
+ html,body{margin:0;padding:0;background:#faf5e9}
+ body{width:${pageWidth};height:${pageHeight};display:flex;align-items:center;justify-content:center}
+ svg{display:block;max-width:100%;max-height:100%;width:100%;height:100%}
+ @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+ </style></head><body>${posters[currentPoster]}</body></html>`);
+ win.document.close();
+ win.focus();
+ win.print();
+});
+
+const form=document.querySelector('#lead-form');
+const status=document.querySelector('#status');
+const submit=form.querySelector('[type=submit]');
+const {endpoint,fields}=window.ARHIVED_LEAD_FORM;
+let sending=false;
+
+form.addEventListener('input',event=>{
+ if(event.target.matches('input,textarea'))event.target.setCustomValidity('');
+});
+
+form.addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(sending)return;
+ const values={};
+ for(const name of Object.keys(fields)){
+  const el=form.elements[name];
+  values[name]=el.value.trim();
+  el.setCustomValidity(values[name]?'':'Пожалуйста, заполните это поле.');
+ }
+ if(values.phone){
+  const digits=values.phone.replace(/\D/g,'');
+  form.elements.phone.setCustomValidity(
+   /^[+\d\s().-]+$/.test(values.phone)&&digits.length>=7&&digits.length<=15
+   ?'':'Укажите номер телефона: от 7 до 15 цифр.'
+  );
+ }
+ if(!form.reportValidity())return;
+
+ const body=new URLSearchParams();
+ for(const name of Object.keys(fields)){
+  body.set(fields[name],name==='research'
+   ?'Заявка со страницы подарков.\n'+values[name]
+   :values[name]);
+ }
+ body.set('fvv','1');body.set('pageHistory','0');
+
+ sending=true;submit.disabled=true;
+ form.setAttribute('aria-busy','true');
+ submit.textContent='Отправляем…';
+ status.textContent='Пожалуйста, дождитесь завершения отправки.';
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),20000);
+
+ try{
+  await fetch(endpoint,{
+   method:'POST',mode:'no-cors',credentials:'omit',body,
+   signal:controller.signal,referrerPolicy:'no-referrer'
+  });
+  status.textContent='Запрос отправлен, но получение заявки ещё не подтверждено. Ожидайте обратной связи.';
+ }catch(error){
+  status.textContent=error.name==='AbortError'
+   ?'Не удалось дождаться ответа. Возможно, запрос уже дошёл. Проверьте подключение перед повторной отправкой.'
+   :'Не удалось завершить отправку. Проверьте подключение и попробуйте ещё раз. Данные остались в форме.';
+ }finally{
+  clearTimeout(timeout);sending=false;submit.disabled=false;
+  submit.textContent='Отправить заявку →';
+  form.removeAttribute('aria-busy');
+ }
+});
+</script>
+</body>
+</html>
