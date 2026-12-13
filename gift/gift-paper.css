@@ -79,5 +79,4 @@ h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:clamp(4
 }
 
 .opening-copy>.hero-price{margin-block:0 16px;color:var(--ink)}
-.hero-price strong{font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:400;white-space:nowrap}
-.benefit-price h3{grid-column:1/-1}
+.hero-price strong{font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:700;white-space:nowrap}
