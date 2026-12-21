@@ -1,0 +1,41 @@
+.research-dialog-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+
+#research-catalog-controls label {
+  display: block;
+  margin-block: 12px 4px;
+}
+
+#research-search {
+  width: 100%;
+}
+
+#research-results {
+  overflow-wrap: anywhere;
+}
+
+#research-results details,
+.research-document {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+
+.research-document p,
+.research-notes div,
+.case-page #selected-record p {
+  white-space: pre-line;
+}
+
+.research-document h4 {
+  margin: 12px 0 0;
+}
+
+#research-results summary {
+  cursor: pointer;
+}
