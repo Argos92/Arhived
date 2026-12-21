@@ -83,7 +83,8 @@
   }
   let data = pageSeed ? validate(pageSeed) : clone(demo), storageAvailable = true, initialWarning = '';
   try { const stored = localStorage.getItem(STORAGE_KEY); if (stored) data = validate(JSON.parse(stored)); } catch { initialWarning = pageSeed ? 'Локальная копия недоступна. Показаны данные отчёта; сохранённая копия не перезаписана.' : 'Не удалось прочитать сохранённые данные. Показана демонстрация; сохранённая копия не перезаписана.'; }
-  let year = pageSeed?.family.asOfYear || 1946, selected = 'all', activeTab = 'map', playback = null, pendingImport = null, toastTimer;
+  const tabs = [...document.querySelectorAll('.tabs [role="tab"]')].map(tab => tab.id.slice(4));
+  let year = pageSeed?.family.asOfYear || 1946, selected = 'all', activeTab = tabs.find(key => $(`#tab-${key}`).getAttribute('aria-selected') === 'true') || tabs[0], playback = null, pendingImport = null, toastTimer;
   let view = { x: 750, y: 95, w: 430, h: 250 };
   const person = personId => data.people.find(p => p.id === personId);
   const color = personId => colors[Math.max(0, data.people.findIndex(p => p.id === personId)) % colors.length];
@@ -173,12 +174,19 @@
     treePeople.forEach(p => levels.set(p.id, maxDepth - below(p)));
     const rows = []; treePeople.forEach(p => { const d = levels.get(p.id); (rows[d] ||= []).push(p); });
     for (let d = 0; d <= maxDepth; d++) rows[d] ||= [];
-    const width = Math.max(680, ...rows.map(row => row.length * 200 + 20));
-    const height = Math.max(150, rows.length * 155 - 25); const positions = new Map();
-    rows.forEach((row,d) => row.forEach((p,i) => positions.set(p.id, { x: width / (row.length + 1) * (i+1)-88, y: d*155 })));
-    const lines = treePeople.flatMap(p => p.parentIds.filter(parent => treeIds.has(parent)).map(parent => { const a=positions.get(parent), b=positions.get(p.id); const relation = data.relations?.find(r => r.type === 'parent-child' && r.from === parent && r.to === p.id); return `<path class="relation-${relation?.status || 'documented'}" d="M${a.x+88} ${a.y+108} V${a.y+130} H${b.x+88} V${b.y}"/>`; })).join('');
+    const cardWidth = researchPage ? 220 : 176;
+    const cardHeight = researchPage ? 184 : 108;
+    const columnStep = cardWidth + 24;
+    const rowStep = cardHeight + 47;
+    const width = Math.max(680, ...rows.map(row => (row.length + 1) * columnStep));
+    const height = Math.max(150, rows.length * rowStep - 25);
+    const positions = new Map();
+    rows.forEach((row, depth) => row.forEach((p, index) => {
+      positions.set(p.id, { x: width / (row.length + 1) * (index + 1) - cardWidth / 2, y: depth * rowStep });
+    }));
+    const lines = treePeople.flatMap(p => p.parentIds.filter(parent => treeIds.has(parent)).map(parent => { const a=positions.get(parent), b=positions.get(p.id); const relation = data.relations?.find(r => r.type === 'parent-child' && r.from === parent && r.to === p.id); return `<path class="relation-${relation?.status || 'documented'}" d="M${a.x + cardWidth / 2} ${a.y + cardHeight} V${a.y + cardHeight + 22} H${b.x + cardWidth / 2} V${b.y}"/>`; })).join('');
     const tree = $('#family-tree'); tree.style.width = `${width}px`; tree.style.height = `${height}px`;
-    tree.innerHTML = `<svg class="tree-edges" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines}</svg>` + treePeople.map(p => { const pos=positions.get(p.id); return `<button class="tree-person ${selected===p.id?'is-selected':''}" title="${esc(p.name)}" data-person="${esc(p.id)}" style="left:${pos.x}px;top:${pos.y}px" aria-pressed="${selected===p.id}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><strong>${esc(p.name)}</strong><small>${esc(lifespan(p))}</small>${pageSeed ? `<span class="status-chip">${statusLabels[p.status]}</span>` : ''}</button>`; }).join('');
+    tree.innerHTML = `<svg class="tree-edges" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines}</svg>` + treePeople.map(p => { const pos=positions.get(p.id); return `<button class="tree-person ${selected===p.id?'is-selected':''}" title="${esc(p.name)}" data-person="${esc(p.id)}" style="left:${pos.x}px;top:${pos.y}px;width:${cardWidth}px;height:${cardHeight}px" aria-pressed="${selected===p.id}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><strong>${esc(p.name)}</strong><small>${esc(lifespan(p))}</small>${pageSeed ? `<span class="status-chip">${statusLabels[p.status]}</span>` : ''}</button>`; }).join('');
     if (!treePeople.length) tree.innerHTML = '<p class="empty-state">Древо появится после добавления родственников.</p>';
     $('#book-title').textContent = data.family.title.replace(/^История семьи\s*/i,'Семья ');
   }
@@ -208,7 +216,7 @@
   function setYear(value) { const [min,max]=bounds(); if(!Number.isInteger(value)) return; year=Math.min(max,Math.max(min,value)); renderYear(); }
   function switchTab(tab) {
     stopPlayback(); activeTab=tab;
-    for(const key of ['map','story']) { const active=key===tab; $(`#tab-${key}`).setAttribute('aria-selected',active); $(`#tab-${key}`).tabIndex=active?0:-1; $(`#${key}-panel`).hidden=!active; }
+    for(const key of tabs) { const active=key===tab; $(`#tab-${key}`).setAttribute('aria-selected',active); $(`#tab-${key}`).tabIndex=active?0:-1; $(`#${key}-panel`).hidden=!active; }
     if(tab==='map') requestAnimationFrame(drawMap);
   }
   $('#year-range').addEventListener('input',e=>{stopPlayback();setYear(Number(e.target.value));});
@@ -222,8 +230,8 @@
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlayback();});
   $('#person-filter').addEventListener('change',e=>choosePerson(e.target.value));
-  for(const key of ['map','story']) $(`#tab-${key}`).addEventListener('click',()=>switchTab(key));
-  $('.tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const tab=e.key==='Home'?'map':e.key==='End'?'story':activeTab==='map'?'story':'map';switchTab(tab);$(`#tab-${tab}`).focus();});
+  for(const key of tabs) $(`#tab-${key}`).addEventListener('click',()=>switchTab(key));
+  $('.tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const tab=e.key==='Home'?tabs[0]:e.key==='End'?tabs.at(-1):tabs.find(key=>key!==activeTab);switchTab(tab);$(`#tab-${tab}`).focus();});
   for(const selector of ['#people-list','#family-tree','#markers-layer']) $(selector).addEventListener('click',e=>{const target=e.target.closest('[data-person]');if(target)choosePerson(target.dataset.person);});
   $('#markers-layer').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const target=e.target.closest('[data-person]');if(target){e.preventDefault();choosePerson(target.dataset.person);}}});
   function zoom(factor) { const w=Math.max(25,Math.min(1700,view.w*factor)),h=w*view.h/view.w;view={x:view.x+(view.w-w)/2,y:view.y+(view.h-h)/2,w,h};drawMap(); }

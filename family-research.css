@@ -39,3 +39,13 @@
 #research-results summary {
   cursor: pointer;
 }
+
+.tree-person strong {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
+.tree-person > * {
+  flex-shrink: 0;
+}
