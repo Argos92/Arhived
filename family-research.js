@@ -7,7 +7,7 @@
   const input = document.querySelector('#research-search');
   const count = document.querySelector('#research-count');
   const results = document.querySelector('#research-results');
-  const { claims, documents, people: names, nextLeads } = JSON.parse(document.querySelector('#research-data').textContent);
+  const { claims, documents, people: names } = JSON.parse(document.querySelector('#research-data').textContent);
   const people = new Map(Object.entries(names));
 
   function text(tag, value) {
@@ -116,12 +116,6 @@
     const matches = entries.filter(entry => terms.every(term => entry.search.includes(term)));
     count.textContent = matches.length > 60 ? `Найдено: ${matches.length}. Показаны первые 60, уточните поиск.` : `Найдено: ${matches.length}.`;
     results.replaceChildren();
-    if (!terms.length) {
-      const notes = document.createElement('details');
-      notes.append(text('summary', 'План дальнейшего поиска'), text('div', nextLeads));
-      notes.className = 'research-notes';
-      results.append(notes);
-    }
     for (const entry of matches.slice(0, 60)) {
       const row = document.createElement('details');
       row.append(text('summary', `${entry.id} · ${entry.label}`));
