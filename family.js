@@ -286,8 +286,16 @@
       positions.set(p.id, { x: width / (row.length + 1) * (index + 1) - cardWidth / 2, y: depth * rowStep });
     }));
     const lines = treePeople.flatMap(p => p.parentIds.filter(parent => treeIds.has(parent)).map(parent => { const a=positions.get(parent), b=positions.get(p.id); const relation = data.relations?.find(r => r.type === 'parent-child' && r.from === parent && r.to === p.id); return `<path class="relation-${relation?.status || 'documented'}" d="M${a.x + cardWidth / 2} ${a.y + cardHeight} V${a.y + cardHeight + 22} H${b.x + cardWidth / 2} V${b.y}"/>`; })).join('');
+    const spouses = new Map();
+    if (mapEvidence) {
+      for (const relation of data.relations) {
+        if (relation.type !== 'spouse' || relation.status !== 'documented') continue;
+        spouses.set(relation.from, person(relation.to).name);
+        spouses.set(relation.to, person(relation.from).name);
+      }
+    }
     const tree = $('#family-tree'); tree.style.width = `${width}px`; tree.style.height = `${height}px`;
-    tree.innerHTML = `<svg class="tree-edges" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines}</svg>` + treePeople.map(p => { const pos=positions.get(p.id); return `<button class="tree-person ${selected===p.id?'is-selected':''}" title="${esc(p.name)}" data-person="${esc(p.id)}" style="left:${pos.x}px;top:${pos.y}px;width:${cardWidth}px;height:${cardHeight}px" aria-pressed="${selected===p.id}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><strong>${esc(p.name)}</strong><small>${esc(lifespan(p))}</small>${pageSeed ? `<span class="status-chip">${statusLabels[p.status]}</span>` : ''}</button>`; }).join('');
+    tree.innerHTML = `<svg class="tree-edges" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines}</svg>` + treePeople.map(p => { const pos=positions.get(p.id); return `<button class="tree-person ${selected===p.id?'is-selected':''}" title="${esc(p.name)}" data-person="${esc(p.id)}" style="left:${pos.x}px;top:${pos.y}px;width:${cardWidth}px;height:${cardHeight}px" aria-pressed="${selected===p.id}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><strong>${esc(p.name)}</strong><small>${esc(lifespan(p))}</small>${spouses.has(p.id) ? `<span class="tree-spouse">В браке · ${esc(spouses.get(p.id))}</span>` : ''}${pageSeed ? `<span class="status-chip">${statusLabels[p.status]}</span>` : ''}</button>`; }).join('');
     if (!treePeople.length) tree.innerHTML = '<p class="empty-state">Древо появится после добавления родственников.</p>';
     $('#book-title').textContent = data.family.title.replace(/^История семьи\s*/i,'Семья ');
   }
