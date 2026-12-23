@@ -5,6 +5,8 @@
   const pageSeed = embedded ? JSON.parse(embedded.textContent) : null;
   const researchPage = document.querySelector('#research-sources');
   const briefPage = document.body.classList.contains('brief-family');
+  const generationSeed = document.querySelector('#family-tree-generations');
+  const generationRows = generationSeed ? JSON.parse(generationSeed.textContent) : null;
   const mapSeed = document.querySelector('#family-map-evidence');
   const mapEvidence = mapSeed ? JSON.parse(mapSeed.textContent) : null;
   const STORAGE_KEY = embedded ? `arhived-case-${location.pathname}` : 'arhived-family-v1';
@@ -258,7 +260,10 @@
     const branch = $('#branch-filter')?.value;
     const unplaced = $('#tree-unplaced');
     const overview = unplaced && branch === 'all';
+    const generationLevels = generationRows && new Map(generationRows.flatMap((row, level) =>
+      row.map(id => [id, level])));
     const connectedIds = new Set(data.people.flatMap(p => p.parentIds.length ? [p.id, ...p.parentIds] : []));
+    if (generationLevels) for (const id of generationLevels.keys()) connectedIds.add(id);
     const treePeople = overview ? data.people.filter(p => connectedIds.has(p.id))
       : branch && branch !== 'all' ? data.people.filter(p => p.group === branch) : data.people;
     if (unplaced) {
@@ -283,8 +288,12 @@
       levels.set(from, level);
       levels.set(to, level);
     }
-    const rows = overview ? orderTreeRows(treePeople, levels)
-      : Array.from({ length: maxDepth + 1 }, (_, level) => treePeople.filter(p => levels.get(p.id) === level));
+    const hasGenerations = generationLevels && treePeople.every(p => generationLevels.has(p.id)
+      && p.parentIds.filter(id => treeIds.has(id)).every(id => generationLevels.get(id) < generationLevels.get(p.id)));
+    const rows = hasGenerations
+      ? generationRows.map(row => row.filter(id => treeIds.has(id)).map(person)).filter(row => row.length)
+      : overview ? orderTreeRows(treePeople, levels)
+        : Array.from({ length: maxDepth + 1 }, (_, level) => treePeople.filter(p => levels.get(p.id) === level));
     for (const row of rows) {
       for (const { from, to } of marriages) {
         const partner = row.findIndex(p => p.id === to);
@@ -294,12 +303,15 @@
       }
     }
     const viewport = $('.tree-scroll');
-    const cardWidth = mapEvidence && viewport.clientWidth
+    const cardWidth = hasGenerations && viewport.clientWidth
+      ? Math.min(176, Math.max(128, Math.floor((viewport.clientWidth - 24) / 2)))
+      : mapEvidence && viewport.clientWidth
       ? Math.min(220, Math.max(136, Math.floor((viewport.clientWidth - 24) / 2)))
       : researchPage ? 220 : 176;
-    const cardHeight = researchPage ? 184 : 108;
+    const cardHeight = hasGenerations ? (cardWidth < 155 ? 200 : 164) : researchPage ? 184 : 108;
     const columnStep = cardWidth + 24;
-    const rowStep = cardHeight + 47;
+    const headingHeight = hasGenerations ? 30 : 0;
+    const rowStep = cardHeight + headingHeight + 47;
     const width = Math.max(680, ...rows.map(row => (row.length + 1) * columnStep));
     const height = Math.max(150, rows.length * rowStep - 25);
     const positions = new Map();
@@ -307,7 +319,7 @@
       const center = mapEvidence
         ? width / 2 + (index - (row.length - 1) / 2) * columnStep
         : width / (row.length + 1) * (index + 1);
-      positions.set(p.id, { x: center - cardWidth / 2, y: depth * rowStep });
+      positions.set(p.id, { x: center - cardWidth / 2, y: depth * rowStep + headingHeight });
     }));
     const lines = treePeople.flatMap(p => p.parentIds.filter(parent => treeIds.has(parent)).map(parent => { const a=positions.get(parent), b=positions.get(p.id); const relation = data.relations?.find(r => r.type === 'parent-child' && r.from === parent && r.to === p.id); return `<path class="relation-${relation?.status || 'documented'}" d="M${a.x + cardWidth / 2} ${a.y + cardHeight} V${a.y + cardHeight + 22} H${b.x + cardWidth / 2} V${b.y}"/>`; })).join('');
     const marriageLines = marriages.map(({ from, to }) => {
@@ -316,8 +328,11 @@
       const y = a.y + cardHeight / 2;
       return `<path class="relation-spouse" d="M${a.x + cardWidth} ${y} H${b.x}"><title>Брак: ${esc(person(from).name)} и ${esc(person(to).name)}</title></path>`;
     }).join('');
+    const bands = hasGenerations ? rows.map((row, index) => `<div class="tree-generation"
+      style="top:${index * rowStep}px;height:${rowStep - 14}px"><span class="tree-generation-label"
+      role="heading" aria-level="3">Поколение ${index + 1}</span></div>`).join('') : '';
     const tree = $('#family-tree'); tree.style.width = `${width}px`; tree.style.height = `${height}px`;
-    tree.innerHTML = `<svg class="tree-edges" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines}${marriageLines}</svg>` + treePeople.map(p => { const pos=positions.get(p.id); return `<button class="tree-person ${selected===p.id?'is-selected':''}" title="${esc(p.name)}" data-person="${esc(p.id)}" style="left:${pos.x}px;top:${pos.y}px;width:${cardWidth}px;height:${cardHeight}px" aria-pressed="${selected===p.id}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><strong>${esc(p.name)}</strong><small>${esc(lifespan(p))}</small>${pageSeed ? `<span class="status-chip">${statusLabels[p.status]}</span>` : ''}</button>`; }).join('');
+    tree.innerHTML = bands + `<svg class="tree-edges" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines}${marriageLines}</svg>` + treePeople.map(p => { const pos=positions.get(p.id); return `<button class="tree-person ${selected===p.id?'is-selected':''}" title="${esc(p.name)}" data-person="${esc(p.id)}" style="left:${pos.x}px;top:${pos.y}px;width:${cardWidth}px;height:${cardHeight}px" aria-pressed="${selected===p.id}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><strong>${esc(p.name)}</strong><small>${esc(lifespan(p))}</small>${pageSeed ? `<span class="status-chip">${statusLabels[p.status]}</span>` : ''}</button>`; }).join('');
     if (mapEvidence && lastTreeBranch !== branch && marriages.length) {
       const firstMarriage = marriages[0];
       const left = positions.get(firstMarriage.from);

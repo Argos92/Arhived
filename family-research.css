@@ -127,3 +127,29 @@
   stroke: var(--copper);
   stroke-width: 2;
 }
+
+.tree-generation {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f1e7d65e;
+  pointer-events: none;
+}
+
+.tree-generation:nth-child(even) {
+  background: #fdf8ed;
+}
+
+.tree-generation-label {
+  display: inline-block;
+  position: sticky;
+  left: 8px;
+  margin: 4px 8px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 600;
+}
