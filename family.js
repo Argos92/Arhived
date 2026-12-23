@@ -224,17 +224,57 @@
     }));
     $('#markers-layer').innerHTML = markers.join('');
   }
+  function orderTreeRows(people, descendants, maxDepth) {
+    const byId = new Map(people.map(p => [p.id, p]));
+    const generations = new Map();
+    function generation(p) {
+      if (!generations.has(p.id)) {
+        const parents = p.parentIds.map(id => byId.get(id)).filter(Boolean);
+        generations.set(p.id, parents.length
+          ? Math.max(...parents.map(generation)) + 1
+          : maxDepth - descendants.get(p.id));
+      }
+      return generations.get(p.id);
+    }
+    const rows = [];
+    for (const person of people) (rows[generation(person)] ||= []).push(person);
+    const relativePosition = new Map();
+    function parentCenter(person) {
+      const positions = person.parentIds.map(id => relativePosition.get(id)).filter(Number.isFinite);
+      return positions.length ? positions.reduce((total, x) => total + x, 0) / positions.length : Infinity;
+    }
+    return Array.from(rows, row => {
+      const ordered = (row || []).sort((a, b) => parentCenter(a) - parentCenter(b)
+        || a.group.localeCompare(b.group, 'ru')
+        || (a.birth ?? Infinity) - (b.birth ?? Infinity)
+        || a.name.localeCompare(b.name, 'ru'));
+      ordered.forEach((person, index) => relativePosition.set(person.id, (index + 1) / (ordered.length + 1)));
+      return ordered;
+    });
+  }
+
   function renderTree() {
     const branch = $('#branch-filter')?.value;
-    const treePeople = branch && branch !== 'all' ? data.people.filter(p => p.group === branch) : data.people;
+    const unplaced = $('#tree-unplaced');
+    const overview = unplaced && branch === 'all';
+    const connectedIds = new Set(data.people.flatMap(p => p.parentIds.length ? [p.id, ...p.parentIds] : []));
+    const treePeople = overview ? data.people.filter(p => connectedIds.has(p.id))
+      : branch && branch !== 'all' ? data.people.filter(p => p.group === branch) : data.people;
+    if (unplaced) {
+      const people = overview ? data.people.filter(p => !connectedIds.has(p.id)) : [];
+      unplaced.hidden = !people.length;
+      unplaced.innerHTML = people.length ? `<h3>Карточки без родительской линии на схеме</h3>
+        <ul>${people.map(p => `<li><button type="button" class="quiet" data-person="${esc(p.id)}"
+          aria-pressed="${selected === p.id}">${esc(p.name)}</button></li>`).join('')}</ul>` : '';
+    }
     const treeIds = new Set(treePeople.map(p => p.id));
     const levels = new Map();
     const descendants = new Map();
     function below(p) { if (descendants.has(p.id)) return descendants.get(p.id); const children = treePeople.filter(child => child.parentIds.includes(p.id)); const d = children.length ? Math.max(...children.map(below)) + 1 : 0; descendants.set(p.id, d); return d; }
     const maxDepth = Math.max(0, ...treePeople.map(below));
     treePeople.forEach(p => levels.set(p.id, maxDepth - below(p)));
-    const rows = []; treePeople.forEach(p => { const d = levels.get(p.id); (rows[d] ||= []).push(p); });
-    for (let d = 0; d <= maxDepth; d++) rows[d] ||= [];
+    const rows = overview ? orderTreeRows(treePeople, descendants, maxDepth)
+      : Array.from({ length: maxDepth + 1 }, (_, level) => treePeople.filter(p => levels.get(p.id) === level));
     const cardWidth = researchPage ? 220 : 176;
     const cardHeight = researchPage ? 184 : 108;
     const columnStep = cardWidth + 24;
@@ -278,9 +318,11 @@
   function renderYear() { $('#year-range').value = year; $('#year-input').value = year; $('#year-label').textContent = year; $('#map-year').textContent = year; renderPeople(); renderEvents(); drawMap(); }
   function renderAll({ fit = false } = {}) { const [min,max]=bounds(); year=Math.min(max,Math.max(min,year)); if(selected !== 'all' && !person(selected)) selected='all'; renderHeader(); renderYear(); renderStory(); renderGeography(); fillEditor(); if(fit) fitMap(); }
   function choosePerson(personId) {
-    const focusedContainer = document.activeElement?.closest('#people-list, #family-tree, #markers-layer');
+    const focusedContainer = document.activeElement?.closest('#people-list, #family-tree, #tree-unplaced, #markers-layer');
     selected = personId;
-    if (pageSeed && selected !== 'all' && $('#branch-filter') && person(selected).group) $('#branch-filter').value = person(selected).group;
+    const branchFilter = $('#branch-filter');
+    const keepOverview = $('#tree-unplaced') && branchFilter?.value === 'all';
+    if (pageSeed && selected !== 'all' && branchFilter && !keepOverview && person(selected).group) branchFilter.value = person(selected).group;
     $('#person-filter').value=selected; renderYear(); renderStory();
     if (mapEvidence && activeTab === 'map') fitMap();
     if (focusedContainer) [...focusedContainer.querySelectorAll('[data-person]')].find(el => el.dataset.person === personId)?.focus({ preventScroll: true });
@@ -305,7 +347,7 @@
   $('#person-filter').addEventListener('change',e=>choosePerson(e.target.value));
   for(const key of tabs) $(`#tab-${key}`).addEventListener('click',()=>switchTab(key));
   $('.tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const tab=e.key==='Home'?tabs[0]:e.key==='End'?tabs.at(-1):tabs.find(key=>key!==activeTab);switchTab(tab);$(`#tab-${tab}`).focus();});
-  for(const selector of ['#people-list','#family-tree','#markers-layer']) $(selector).addEventListener('click',e=>{const target=e.target.closest('[data-person]');if(target)choosePerson(target.dataset.person);});
+  for(const selector of ['#people-list','#family-tree','#tree-unplaced','#markers-layer']) $(selector)?.addEventListener('click',e=>{const target=e.target.closest('[data-person]');if(target)choosePerson(target.dataset.person);});
   $('#markers-layer').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const target=e.target.closest('[data-person]');if(target){e.preventDefault();choosePerson(target.dataset.person);}}});
   function zoom(factor) { const w=Math.max(25,Math.min(1700,view.w*factor)),h=w*view.h/view.w;view={x:view.x+(view.w-w)/2,y:view.y+(view.h-h)/2,w,h};drawMap(); }
   $('#zoom-in').addEventListener('click',()=>zoom(.75));$('#zoom-out').addEventListener('click',()=>zoom(1.33));$('#fit-map').addEventListener('click',fitMap);

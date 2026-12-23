@@ -102,3 +102,23 @@
 .map-evidence-list > li {
   margin-block: 8px;
 }
+
+#tree-unplaced {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+#tree-unplaced ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+#tree-unplaced button[aria-pressed="true"] {
+  border-color: var(--copper);
+  color: var(--ink);
+}
