@@ -193,6 +193,14 @@
   function renderStory() {
     $('#chronicle-title').textContent = selected === 'all' ? 'Семейная летопись' : `История: ${person(selected).name}`;
     $('#story-intro').textContent = data.family.intro;
+    const profile = $('#story-person-record');
+    if (profile) {
+      const selectedPerson = person(selected);
+      profile.hidden = !selectedPerson?.notes;
+      profile.innerHTML = selectedPerson?.notes
+        ? `<h2>${esc(selectedPerson.name)}</h2><p>${esc(selectedPerson.notes)}</p>`
+        : '';
+    }
     const events = data.events.filter(matchesPerson).sort((a,b) => (a.year ?? Infinity) - (b.year ?? Infinity));
     $('#chronicle').innerHTML = events.map(e => `<article class="chapter"><div class="chapter-year">${e.year ?? 'Без даты'}</div><div class="chapter-body"><p class="chapter-person">${esc(person(e.personId).name)} · ${typeLabels[e.type]}</p><h3>${esc(e.place)}</h3><p class="prose">${esc(e.note)}</p>${sourceHTML(e)}</div></article>`).join('') || '<p class="empty-state">Здесь начнётся летопись после добавления событий.</p>';
     renderTree(); renderRelations();
@@ -201,7 +209,10 @@
     const target = $('#research-relations'); if (!target) return;
     const names = { 'parent-child': 'родитель → ребёнок', spouse: 'супруги', sibling: 'брат / сестра', identity: 'возможное тождество', 'possible-relative': 'возможное родство', 'grandparent-grandchild': 'бабушка / дедушка → внук' };
     const relations = (data.relations || []).filter(r => selected === 'all' || r.from === selected || r.to === selected);
-    target.innerHTML = '<p class="eyebrow">ОСНОВАНИЯ И ГРАНИЦЫ ВЫВОДОВ</p><h2>Родственные связи</h2><p class="field-note">Документ — одна запись, а не независимое подтверждение. Семейные сведения и гипотезы показаны пунктиром. Одноимённые кандидаты не объединены.</p><div class="relation-list">' + relations.map(r => `<article class="relation-card relation-${r.status}"><h3>${esc(person(r.from).name)} ↔ ${esc(person(r.to).name)}</h3><p>${names[r.type]} · <strong>${statusLabels[r.status]}</strong></p><p>${esc(r.source)}</p></article>`).join('') + '</div>';
+    const identityNote = researchPage
+      ? 'Общие карточки показывают версии записей. Расхождения указаны в карточке человека.'
+      : 'Одноимённые кандидаты не объединены.';
+    target.innerHTML = '<p class="eyebrow">ОСНОВАНИЯ И ГРАНИЦЫ ВЫВОДОВ</p>' + (target.closest('details') ? '' : '<h2>Родственные связи</h2>') + '<p class="field-note">Документ — одна запись, а не независимое подтверждение. Семейные сведения и гипотезы показаны пунктиром. ' + identityNote + '</p><div class="relation-list">' + relations.map(r => `<article class="relation-card relation-${r.status}"><h3>${esc(person(r.from).name)} ↔ ${esc(person(r.to).name)}</h3><p>${names[r.type]} · <strong>${statusLabels[r.status]}</strong></p><p>${esc(r.source)}</p></article>`).join('') + '</div>';
   }
   function renderYear() { $('#year-range').value = year; $('#year-input').value = year; $('#year-label').textContent = year; $('#map-year').textContent = year; renderPeople(); renderEvents(); drawMap(); }
   function renderAll({ fit = false } = {}) { const [min,max]=bounds(); year=Math.min(max,Math.max(min,year)); if(selected !== 'all' && !person(selected)) selected='all'; renderHeader(); renderYear(); renderStory(); renderGeography(); fillEditor(); if(fit) fitMap(); }
