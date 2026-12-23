@@ -72,9 +72,9 @@
   function showClaim(id, fallback) {
     const claim = claims[id];
     controls.hidden = true;
-    title.textContent = 'Документы и основания записи';
+    title.textContent = 'Документы к событию';
     results.replaceChildren();
-    const back = text('button', 'К источникам и зацепкам');
+    const back = text('button', 'К семейным документам');
     back.type = 'button';
     back.className = 'quiet';
     back.addEventListener('click', openCatalog);
@@ -82,10 +82,7 @@
     if (claim) {
       results.append(
         text('h3', claim.title),
-        text('p', [id, claim.status, claim.confidence].filter(Boolean).join(' · ')),
-        section('Персоны', claim.people.map(personId => people.get(personId) || personId).join(' · ')),
-        section('Основание', claim.basis),
-        section('Что проверить дальше', claim.next)
+        section('Персоны', claim.people.map(personId => people.get(personId) || personId).join(' · '))
       );
       appendDocuments(claim.documents, 'Источники записи');
       appendDocuments(claim.contrary, 'Источники, которые ставят вывод под сомнение');
@@ -107,7 +104,7 @@
     }))),
     ...Object.entries(claims).map(([id, claim]) => ({
       label: claim.title, id,
-      search: [id, claim.title, claim.next, ...claim.people.map(key => people.get(key))].join(' ').toLocaleLowerCase('ru')
+      search: [id, claim.title, ...claim.people.map(key => people.get(key))].join(' ').toLocaleLowerCase('ru')
     }))
   ];
 
@@ -135,7 +132,7 @@
   }
 
   function openCatalog() {
-    title.textContent = 'Источники и зацепки';
+    title.textContent = 'Семейные документы';
     controls.hidden = false;
     renderCatalog();
     if (!dialog.open) dialog.showModal();

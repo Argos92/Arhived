@@ -72,7 +72,8 @@
       if (!Object.hasOwn(typeLabels, e.type) || !Object.hasOwn(statusLabels, e.status)) throw Error('Неизвестный тип или статус события.');
       const url = textField(e.url ?? '', 'URL источника', 2000, false); if (url && !safeURL(url)) throw Error('Для источников допустимы только http:// и https:// ссылки.');
       const participants = (Array.isArray(e.participants) ? e.participants : []).filter(personId => personMap.has(personId) && personId !== e.personId);
-      return { ...(participants.length ? { participants } : {}), id: textField(e.id, 'ID события', 100), personId: e.personId, year: e.year, lat: e.lat, lon: e.lon, type: e.type, status: e.status, place: textField(e.place, 'Место', 120), note: textField(e.note, 'Описание', 3000), source: textField(e.source, 'Источник', 500), url };
+      const title = textField(e.title ?? '', 'Название события', 120, false);
+      return { ...(title ? { title } : {}), ...(participants.length ? { participants } : {}), id: textField(e.id, 'ID события', 100), personId: e.personId, year: e.year, lat: e.lat, lon: e.lon, type: e.type, status: e.status, place: textField(e.place, 'Место', 120), note: textField(e.note, 'Описание', 3000), source: textField(e.source, 'Источник', 500), url };
     });
     if (new Set(events.map(e => e.id)).size !== events.length) throw Error('ID событий должны быть уникальными.');
     const relations = (raw.relations ?? []).map(r => {
@@ -95,12 +96,12 @@
   function toast(message) { $('#toast').textContent = message; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').textContent = ''; }, 4500); }
   function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); storageAvailable = true; $('#save-state').textContent = 'Сохранено в этом браузере'; } catch { storageAvailable = false; $('#save-state').textContent = 'Локальное сохранение недоступно — экспортируйте JSON'; toast('Изменения работают в текущей вкладке. Для сохранения скачайте JSON.'); } }
   const matchesPerson = e => selected === 'all' || e.personId === selected || e.participants?.includes(selected);
-  function sourceHTML(e) { return `<span class="status-chip ${e.status === 'hypothesis' ? 'hypothesis' : ''}">${statusLabels[e.status]}</span><div class="record-source">${esc(e.source)}${researchPage ? `<br><button type="button" class="quiet" data-event-source="${esc(e.id)}">Просмотреть документ</button>` : ''}${e.url ? `<br><a href="${esc(safeURL(e.url))}" target="_blank" rel="noopener noreferrer">Открыть источник ↗</a>` : ''}</div>`; }
+  function sourceHTML(e) { return `<span class="status-chip ${e.status === 'hypothesis' ? 'hypothesis' : ''}">${statusLabels[e.status]}</span><div class="record-source">${researchPage ? `<button type="button" class="quiet" data-event-source="${esc(e.id)}">Просмотреть документ</button>` : esc(e.source)}${e.url ? `<br><a href="${esc(safeURL(e.url))}" target="_blank" rel="noopener noreferrer">Открыть источник ↗</a>` : ''}</div>`; }
   function locationAt(p) { if (year < p.birth || (p.death !== null && year > p.death)) return null; return eventsFor(p.id).filter(e => e.type !== 'historical' && validYear(e.year) && Number.isFinite(e.lat) && Number.isFinite(e.lon) && e.year <= year).at(-1) || null; }
   function renderHeader() {
     document.title = `${data.family.title} — Архивед`; $('#family-title').textContent = data.family.title; $('#monogram').textContent = [...data.family.title.replace(/^История семьи\s*/i, '').trim()][0] || 'А';
     const [min, max] = bounds(); $('#family-subtitle').textContent = `${data.people.length} человек · ${data.events.length} записей · ${min}–${max}`;
-    $('#data-notice p').textContent = researchPage ? 'Семейный отчёт. В каталог вошли источники с находками и конкретными архивными зацепками. В карточках указано, доступен ли оригинал.' : pageSeed ? 'Частный отчёт на 06.11.2026. Статусы — по отчёту и уточнению владельца; оригиналы отдельно не перепроверялись.' : data.family.demo ? 'Демонстрационная семья. Имена, события и архивные ссылки вымышлены.' : 'Индивидуальная семейная история. Сведения и источники внесены пользователем; независимая проверка не выполнялась.';
+    $('#data-notice p').textContent = researchPage ? 'Семейные сведения и документальные записи. Возможное родство и расхождения отмечены в карточках.' : pageSeed ? 'Частный отчёт на 06.11.2026. Статусы — по отчёту и уточнению владельца; оригиналы отдельно не перепроверялись.' : data.family.demo ? 'Демонстрационная семья. Имена, события и архивные ссылки вымышлены.' : 'Индивидуальная семейная история. Сведения и источники внесены пользователем; независимая проверка не выполнялась.';
     $('#person-filter').innerHTML = '<option value="all">Вся семья</option>' + data.people.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''); $('#person-filter').value = selected;
     for (const selector of ['#year-range', '#year-input']) { $(selector).min = min; $(selector).max = max; }
     $('#min-year').textContent = min; $('#max-year').textContent = max; $('#mid-year').textContent = Math.round((min + max) / 2);
@@ -202,7 +203,7 @@
         : '';
     }
     const events = data.events.filter(matchesPerson).sort((a,b) => (a.year ?? Infinity) - (b.year ?? Infinity));
-    $('#chronicle').innerHTML = events.map(e => `<article class="chapter"><div class="chapter-year">${e.year ?? 'Без даты'}</div><div class="chapter-body"><p class="chapter-person">${esc(person(e.personId).name)} · ${typeLabels[e.type]}</p><h3>${esc(e.place)}</h3><p class="prose">${esc(e.note)}</p>${sourceHTML(e)}</div></article>`).join('') || '<p class="empty-state">Здесь начнётся летопись после добавления событий.</p>';
+    $('#chronicle').innerHTML = events.map(e => `<article class="chapter"><div class="chapter-year">${e.year ?? 'Без даты'}</div><div class="chapter-body"><p class="chapter-person">${esc(person(e.personId).name)}${e.title ? '' : ` · ${typeLabels[e.type]}`}</p><h3>${esc(e.title || e.place)}</h3>${e.title && e.place !== 'Место не указано' ? `<p class="event-place">${esc(e.place)}</p>` : ''}<p class="prose">${esc(e.note)}</p>${sourceHTML(e)}</div></article>`).join('') || '<p class="empty-state">Здесь начнётся летопись после добавления событий.</p>';
     renderTree(); renderRelations();
   }
   function renderRelations() {
