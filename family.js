@@ -224,7 +224,7 @@
     }));
     $('#markers-layer').innerHTML = markers.join('');
   }
-  function orderTreeRows(people, descendants, maxDepth) {
+  function orderTreeRows(people, levels) {
     const byId = new Map(people.map(p => [p.id, p]));
     const generations = new Map();
     function generation(p) {
@@ -232,7 +232,7 @@
         const parents = p.parentIds.map(id => byId.get(id)).filter(Boolean);
         generations.set(p.id, parents.length
           ? Math.max(...parents.map(generation)) + 1
-          : maxDepth - descendants.get(p.id));
+          : levels.get(p.id));
       }
       return generations.get(p.id);
     }
@@ -253,6 +253,7 @@
     });
   }
 
+  let lastTreeBranch;
   function renderTree() {
     const branch = $('#branch-filter')?.value;
     const unplaced = $('#tree-unplaced');
@@ -273,9 +274,29 @@
     function below(p) { if (descendants.has(p.id)) return descendants.get(p.id); const children = treePeople.filter(child => child.parentIds.includes(p.id)); const d = children.length ? Math.max(...children.map(below)) + 1 : 0; descendants.set(p.id, d); return d; }
     const maxDepth = Math.max(0, ...treePeople.map(below));
     treePeople.forEach(p => levels.set(p.id, maxDepth - below(p)));
-    const rows = overview ? orderTreeRows(treePeople, descendants, maxDepth)
+    const marriages = mapEvidence ? data.relations.filter(relation => relation.type === 'spouse'
+      && relation.status === 'documented' && treeIds.has(relation.from) && treeIds.has(relation.to)) : [];
+    for (const { from, to } of marriages) {
+      const bothRoots = [from, to].every(id => !person(id).parentIds.some(parent => treeIds.has(parent)));
+      if (!bothRoots) continue;
+      const level = Math.min(levels.get(from), levels.get(to));
+      levels.set(from, level);
+      levels.set(to, level);
+    }
+    const rows = overview ? orderTreeRows(treePeople, levels)
       : Array.from({ length: maxDepth + 1 }, (_, level) => treePeople.filter(p => levels.get(p.id) === level));
-    const cardWidth = researchPage ? 220 : 176;
+    for (const row of rows) {
+      for (const { from, to } of marriages) {
+        const partner = row.findIndex(p => p.id === to);
+        if (partner === -1 || !row.some(p => p.id === from)) continue;
+        const [spouse] = row.splice(partner, 1);
+        row.splice(row.findIndex(p => p.id === from) + 1, 0, spouse);
+      }
+    }
+    const viewport = $('.tree-scroll');
+    const cardWidth = mapEvidence && viewport.clientWidth
+      ? Math.min(220, Math.max(136, Math.floor((viewport.clientWidth - 24) / 2)))
+      : researchPage ? 220 : 176;
     const cardHeight = researchPage ? 184 : 108;
     const columnStep = cardWidth + 24;
     const rowStep = cardHeight + 47;
@@ -283,19 +304,27 @@
     const height = Math.max(150, rows.length * rowStep - 25);
     const positions = new Map();
     rows.forEach((row, depth) => row.forEach((p, index) => {
-      positions.set(p.id, { x: width / (row.length + 1) * (index + 1) - cardWidth / 2, y: depth * rowStep });
+      const center = mapEvidence
+        ? width / 2 + (index - (row.length - 1) / 2) * columnStep
+        : width / (row.length + 1) * (index + 1);
+      positions.set(p.id, { x: center - cardWidth / 2, y: depth * rowStep });
     }));
     const lines = treePeople.flatMap(p => p.parentIds.filter(parent => treeIds.has(parent)).map(parent => { const a=positions.get(parent), b=positions.get(p.id); const relation = data.relations?.find(r => r.type === 'parent-child' && r.from === parent && r.to === p.id); return `<path class="relation-${relation?.status || 'documented'}" d="M${a.x + cardWidth / 2} ${a.y + cardHeight} V${a.y + cardHeight + 22} H${b.x + cardWidth / 2} V${b.y}"/>`; })).join('');
-    const spouses = new Map();
-    if (mapEvidence) {
-      for (const relation of data.relations) {
-        if (relation.type !== 'spouse' || relation.status !== 'documented') continue;
-        spouses.set(relation.from, person(relation.to).name);
-        spouses.set(relation.to, person(relation.from).name);
-      }
-    }
+    const marriageLines = marriages.map(({ from, to }) => {
+      const a = positions.get(from), b = positions.get(to);
+      if (a.y !== b.y) return '';
+      const y = a.y + cardHeight / 2;
+      return `<path class="relation-spouse" d="M${a.x + cardWidth} ${y} H${b.x}"><title>Брак: ${esc(person(from).name)} и ${esc(person(to).name)}</title></path>`;
+    }).join('');
     const tree = $('#family-tree'); tree.style.width = `${width}px`; tree.style.height = `${height}px`;
-    tree.innerHTML = `<svg class="tree-edges" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines}</svg>` + treePeople.map(p => { const pos=positions.get(p.id); return `<button class="tree-person ${selected===p.id?'is-selected':''}" title="${esc(p.name)}" data-person="${esc(p.id)}" style="left:${pos.x}px;top:${pos.y}px;width:${cardWidth}px;height:${cardHeight}px" aria-pressed="${selected===p.id}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><strong>${esc(p.name)}</strong><small>${esc(lifespan(p))}</small>${spouses.has(p.id) ? `<span class="tree-spouse">В браке · ${esc(spouses.get(p.id))}</span>` : ''}${pageSeed ? `<span class="status-chip">${statusLabels[p.status]}</span>` : ''}</button>`; }).join('');
+    tree.innerHTML = `<svg class="tree-edges" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines}${marriageLines}</svg>` + treePeople.map(p => { const pos=positions.get(p.id); return `<button class="tree-person ${selected===p.id?'is-selected':''}" title="${esc(p.name)}" data-person="${esc(p.id)}" style="left:${pos.x}px;top:${pos.y}px;width:${cardWidth}px;height:${cardHeight}px" aria-pressed="${selected===p.id}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><strong>${esc(p.name)}</strong><small>${esc(lifespan(p))}</small>${pageSeed ? `<span class="status-chip">${statusLabels[p.status]}</span>` : ''}</button>`; }).join('');
+    if (mapEvidence && lastTreeBranch !== branch && marriages.length) {
+      const firstMarriage = marriages[0];
+      const left = positions.get(firstMarriage.from);
+      const right = positions.get(firstMarriage.to);
+      viewport.scrollLeft = (left.x + right.x + cardWidth - viewport.clientWidth) / 2;
+    }
+    lastTreeBranch = branch;
     if (!treePeople.length) tree.innerHTML = '<p class="empty-state">Древо появится после добавления родственников.</p>';
     $('#book-title').textContent = data.family.title.replace(/^История семьи\s*/i,'Семья ');
   }
