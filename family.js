@@ -4,6 +4,7 @@
   const embedded = document.querySelector('#family-data');
   const pageSeed = embedded ? JSON.parse(embedded.textContent) : null;
   const researchPage = document.querySelector('#research-sources');
+  const briefPage = document.body.classList.contains('brief-family');
   const mapSeed = document.querySelector('#family-map-evidence');
   const mapEvidence = mapSeed ? JSON.parse(mapSeed.textContent) : null;
   const STORAGE_KEY = embedded ? `arhived-case-${location.pathname}` : 'arhived-family-v1';
@@ -75,7 +76,8 @@
       const url = textField(e.url ?? '', 'URL источника', 2000, false); if (url && !safeURL(url)) throw Error('Для источников допустимы только http:// и https:// ссылки.');
       const participants = (Array.isArray(e.participants) ? e.participants : []).filter(personId => personMap.has(personId) && personId !== e.personId);
       const title = textField(e.title ?? '', 'Название события', 120, false);
-      return { ...(title ? { title } : {}), ...(participants.length ? { participants } : {}), id: textField(e.id, 'ID события', 100), personId: e.personId, year: e.year, lat: e.lat, lon: e.lon, type: e.type, status: e.status, place: textField(e.place, 'Место', 120), note: textField(e.note, 'Описание', 3000), source: textField(e.source, 'Источник', 500), url };
+      const confidence = textField(e.confidence ?? '', 'Степень уверенности', 120, false);
+      return { ...(title ? { title } : {}), ...(confidence ? { confidence } : {}), ...(participants.length ? { participants } : {}), id: textField(e.id, 'ID события', 100), personId: e.personId, year: e.year, lat: e.lat, lon: e.lon, type: e.type, status: e.status, place: textField(e.place, 'Место', 120), note: textField(e.note, 'Описание', 3000), source: textField(e.source, 'Источник', 500), url };
     });
     if (new Set(events.map(e => e.id)).size !== events.length) throw Error('ID событий должны быть уникальными.');
     const relations = (raw.relations ?? []).map(r => {
@@ -98,7 +100,7 @@
   function toast(message) { $('#toast').textContent = message; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').textContent = ''; }, 4500); }
   function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); storageAvailable = true; $('#save-state').textContent = 'Сохранено в этом браузере'; } catch { storageAvailable = false; $('#save-state').textContent = 'Локальное сохранение недоступно — экспортируйте JSON'; toast('Изменения работают в текущей вкладке. Для сохранения скачайте JSON.'); } }
   const matchesPerson = e => selected === 'all' || e.personId === selected || e.participants?.includes(selected);
-  function sourceHTML(e) { return `<span class="status-chip ${e.status === 'hypothesis' ? 'hypothesis' : ''}">${statusLabels[e.status]}</span><div class="record-source">${researchPage ? `<button type="button" class="quiet" data-event-source="${esc(e.id)}">Просмотреть документ</button>` : esc(e.source)}${e.url ? `<br><a href="${esc(safeURL(e.url))}" target="_blank" rel="noopener noreferrer">Открыть источник ↗</a>` : ''}</div>`; }
+  function sourceHTML(e) { return `<span class="status-chip ${e.status === 'hypothesis' ? 'hypothesis' : ''}">${statusLabels[e.status]}</span>${briefPage ? `<span class="event-confidence">Уверенность: ${esc(e.confidence || 'не оценена')}</span>` : ''}<div class="record-source">${researchPage ? `<button type="button" class="quiet" data-event-source="${esc(e.id)}">Просмотреть документ</button>` : esc(e.source)}${e.url ? `<br><a href="${esc(safeURL(e.url))}" target="_blank" rel="noopener noreferrer">Открыть источник ↗</a>` : ''}</div>`; }
   function mapPoints(p) {
     const evidence = mapEvidence[p.id] || [];
     const linkedIds = new Set(evidence.map(point => point.eventId));
@@ -318,7 +320,9 @@
     const grid=[];for(let lon=-180;lon<=180;lon+=15){const[x]=project(lon,0);grid.push(`M${x} 0V720`);}for(let lat=-90;lat<=90;lat+=15){const[,y]=project(0,lat);grid.push(`M0 ${y}H1440`);}$('#grid-layer').innerHTML=`<path d="${grid.join('')}"/>`;
   }
   function fillEditor() {
-    const form=$('#family-form');form.elements.title.value=data.family.title;form.elements.intro.value=data.family.intro;form.elements.demo.checked=data.family.demo;
+    const form = $('#family-form');
+    if (!form) return;
+    form.elements.title.value=data.family.title;form.elements.intro.value=data.family.intro;form.elements.demo.checked=data.family.demo;
     const options=data.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
     for(const name of ['parent1','parent2']) $('#person-form').elements[name].innerHTML='<option value="">Не указан</option>'+options;
     const eventForm=$('#event-form');eventForm.elements.personId.innerHTML=options;eventForm.querySelector('button').disabled=!data.people.length;
@@ -327,19 +331,21 @@
   }
   function editorMessage(message,error=false){$('#editor-message').textContent=message;$('#editor-message').classList.toggle('error',error);}
   function openEditor(){stopPlayback();fillEditor();editorMessage('');$('#editor').showModal();}
-  $('#open-editor').addEventListener('click',openEditor);$('#close-editor').addEventListener('click',()=>$('#editor').close());$('#add-story-event').addEventListener('click',()=>{openEditor();$('#event-form').scrollIntoView({block:'start'});});
-  function commit(next,message,fit=false) { try {data=validate(next);save();renderAll({fit});editorMessage(message);return true;}catch(e){editorMessage(e.message,true);return false;} }
-  $('#family-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),next=clone(data);next.family={...next.family,title:String(f.get('title')).trim(),intro:String(f.get('intro')).trim(),demo:f.get('demo')==='on'};commit(next,'Сведения о семье сохранены.');});
-  $('#person-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),next=clone(data);next.people.push({id:id(),name:String(f.get('name')).trim(),birth:f.get('birth')===''?null:Number(f.get('birth')),death:f.get('death')===''?null:Number(f.get('death')),parentIds:[f.get('parent1'),f.get('parent2')].filter(Boolean)});if(commit(next,'Родственник добавлен. Теперь внесите запись о его месте проживания.'))e.target.reset();});
-  $('#event-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),next=clone(data);const event={id:id(),personId:f.get('personId'),year:f.get('year')===''?null:Number(f.get('year')),type:f.get('type'),place:String(f.get('place')).trim(),lat:f.get('lat')===''?null:Number(f.get('lat')),lon:f.get('lon')===''?null:Number(f.get('lon')),note:String(f.get('note')).trim(),source:String(f.get('source')).trim(),url:String(f.get('url')).trim(),status:f.get('status')};next.events.push(event);const oldYear=year;if(validYear(event.year))year=event.year;if(!commit(next,'Событие добавлено в карту и летопись.',true))year=oldYear;else{e.target.reset();fillEditor();}});
-  function download() {const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='arhived-family.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('JSON подготовлен для скачивания.');}
-  $('#export-data').addEventListener('click',download);$('#download-editor').addEventListener('click',download);
-  $('#import-file').addEventListener('change',async e=>{pendingImport=null;$('#import-preview').hidden=true;const file=e.target.files[0];if(!file)return;try{if(file.size>1024*1024)throw Error('Файл превышает 1 МБ.');const raw=JSON.parse(await file.text());pendingImport=validate(raw);$('#import-summary').textContent=`Загрузить «${pendingImport.family.title}»? ${pendingImport.people.length} человек, ${pendingImport.events.length} событий. Текущие данные будут заменены.`;$('#import-preview').hidden=false;editorMessage('Файл проверен. Подтвердите замену данных ниже.');}catch(error){editorMessage(error instanceof SyntaxError?'Не удалось прочитать JSON. Проверьте формат файла.':error.message,true);}});
-  $('#cancel-import').addEventListener('click',()=>{pendingImport=null;$('#import-preview').hidden=true;$('#import-file').value='';editorMessage('Импорт отменён.');});
-  $('#confirm-import').addEventListener('click',()=>{if(!pendingImport)return;stopPlayback();selected='all';if(commit(pendingImport,'Данные семьи загружены.',true)){pendingImport=null;$('#import-preview').hidden=true;$('#import-file').value='';}});
-  function replaceFamily(next){if(!window.confirm('Заменить текущую семью? Несохранённые в JSON сведения будут удалены из этого браузера.'))return;stopPlayback();selected='all';pendingImport=null;$('#import-preview').hidden=true;$('#import-file').value='';commit(next,'Семья заменена.',true);}
-  $('#new-family').addEventListener('click',()=>replaceFamily({version:1,family:{title:'История моей семьи',intro:'',demo:false},people:[],events:[]}));
-  $('#restore-demo').addEventListener('click',()=>replaceFamily(clone(pageSeed || demo)));
+  if ($('#editor')) {
+    $('#open-editor').addEventListener('click',openEditor);$('#close-editor').addEventListener('click',()=>$('#editor').close());$('#add-story-event').addEventListener('click',()=>{openEditor();$('#event-form').scrollIntoView({block:'start'});});
+    function commit(next,message,fit=false) { try {data=validate(next);save();renderAll({fit});editorMessage(message);return true;}catch(e){editorMessage(e.message,true);return false;} }
+    $('#family-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),next=clone(data);next.family={...next.family,title:String(f.get('title')).trim(),intro:String(f.get('intro')).trim(),demo:f.get('demo')==='on'};commit(next,'Сведения о семье сохранены.');});
+    $('#person-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),next=clone(data);next.people.push({id:id(),name:String(f.get('name')).trim(),birth:f.get('birth')===''?null:Number(f.get('birth')),death:f.get('death')===''?null:Number(f.get('death')),parentIds:[f.get('parent1'),f.get('parent2')].filter(Boolean)});if(commit(next,'Родственник добавлен. Теперь внесите запись о его месте проживания.'))e.target.reset();});
+    $('#event-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),next=clone(data);const event={id:id(),personId:f.get('personId'),year:f.get('year')===''?null:Number(f.get('year')),type:f.get('type'),place:String(f.get('place')).trim(),lat:f.get('lat')===''?null:Number(f.get('lat')),lon:f.get('lon')===''?null:Number(f.get('lon')),note:String(f.get('note')).trim(),source:String(f.get('source')).trim(),url:String(f.get('url')).trim(),status:f.get('status')};next.events.push(event);const oldYear=year;if(validYear(event.year))year=event.year;if(!commit(next,'Событие добавлено в карту и летопись.',true))year=oldYear;else{e.target.reset();fillEditor();}});
+    function download() {const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='arhived-family.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('JSON подготовлен для скачивания.');}
+    $('#export-data').addEventListener('click',download);$('#download-editor').addEventListener('click',download);
+    $('#import-file').addEventListener('change',async e=>{pendingImport=null;$('#import-preview').hidden=true;const file=e.target.files[0];if(!file)return;try{if(file.size>1024*1024)throw Error('Файл превышает 1 МБ.');const raw=JSON.parse(await file.text());pendingImport=validate(raw);$('#import-summary').textContent=`Загрузить «${pendingImport.family.title}»? ${pendingImport.people.length} человек, ${pendingImport.events.length} событий. Текущие данные будут заменены.`;$('#import-preview').hidden=false;editorMessage('Файл проверен. Подтвердите замену данных ниже.');}catch(error){editorMessage(error instanceof SyntaxError?'Не удалось прочитать JSON. Проверьте формат файла.':error.message,true);}});
+    $('#cancel-import').addEventListener('click',()=>{pendingImport=null;$('#import-preview').hidden=true;$('#import-file').value='';editorMessage('Импорт отменён.');});
+    $('#confirm-import').addEventListener('click',()=>{if(!pendingImport)return;stopPlayback();selected='all';if(commit(pendingImport,'Данные семьи загружены.',true)){pendingImport=null;$('#import-preview').hidden=true;$('#import-file').value='';}});
+    function replaceFamily(next){if(!window.confirm('Заменить текущую семью? Несохранённые в JSON сведения будут удалены из этого браузера.'))return;stopPlayback();selected='all';pendingImport=null;$('#import-preview').hidden=true;$('#import-file').value='';commit(next,'Семья заменена.',true);}
+    $('#new-family').addEventListener('click',()=>replaceFamily({version:1,family:{title:'История моей семьи',intro:'',demo:false},people:[],events:[]}));
+    $('#restore-demo').addEventListener('click',()=>replaceFamily(clone(pageSeed || demo)));
+  }
   $('#branch-filter')?.addEventListener('change', renderTree);
   renderAll({fit:true});initializeGrid();
   if(initialWarning){$('#save-state').textContent=initialWarning;toast(initialWarning);}else if(!storageAvailable)$('#save-state').textContent='Используйте экспорт JSON для сохранения';

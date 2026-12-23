@@ -1,0 +1,49 @@
+.brief-family .project-heading {
+  margin-block: 24px 16px;
+}
+
+.brief-family .demo-notice,
+.brief-family .footer {
+  display: none;
+}
+
+.brief-family .book,
+.brief-family .timeline-card {
+  background: var(--card);
+  box-shadow: none;
+  border: 1px solid var(--line);
+}
+
+.brief-family .book {
+  margin-bottom: 32px;
+  padding: clamp(12px, 4vw, 30px);
+}
+
+.brief-family .book-heading,
+.brief-family .chronicle-heading {
+  text-align: left;
+  margin: 0 auto 16px;
+}
+
+.brief-family .chapter-body {
+  padding-block: 12px 16px;
+}
+
+.brief-family .chapter-body .prose {
+  margin-block: 6px;
+  font-size: 15px;
+}
+
+.brief-family .event-confidence {
+  color: var(--muted);
+  font-size: 12px;
+  margin-inline-start: 6px;
+}
+
+.brief-family .record-source {
+  margin-top: 6px;
+}
+
+.brief-family .research-document h4 {
+  display: none;
+}

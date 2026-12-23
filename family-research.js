@@ -2,6 +2,7 @@
 
 (() => {
   const dialog = document.querySelector('#research-sources');
+  const briefPage = document.body.classList.contains('brief-family');
   const title = document.querySelector('#research-source-title');
   const controls = document.querySelector('#research-catalog-controls');
   const input = document.querySelector('#research-search');
@@ -35,10 +36,10 @@
   function documentCard(id, record) {
     const card = document.createElement('article');
     card.className = 'research-document';
-    card.append(
-      text('h3', record.title || id),
-      text('p', [id, record.kind, record.status].filter(Boolean).join(' · ')),
-      section('Архив и шифр', [record.archive, record.reference].filter(Boolean).join(' · ')),
+    card.append(text('h3', record.title || id));
+    if (!briefPage) card.append(text('p', [id, record.kind, record.status].filter(Boolean).join(' · ')));
+    card.append(section('Архив и шифр', [record.archive, record.reference].filter(Boolean).join(' · ')));
+    if (!briefPage) card.append(
       section('Дата и место в источнике', [record.date, record.place].filter(Boolean).join(' · ')),
       section('Имена в документе', record.names),
       section('Что зафиксировано в исследовании', record.excerpt),
@@ -54,7 +55,7 @@
       }
       card.append(links);
     } else {
-      card.append(text('p', 'Копии или прямой ссылки в реестре нет. Выше приведены доступные сведения об источнике.'));
+      card.append(text('p', briefPage ? 'Прямой ссылки нет.' : 'Копии или прямой ссылки в реестре нет. Выше приведены доступные сведения об источнике.'));
     }
     return card;
   }
