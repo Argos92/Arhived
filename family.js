@@ -4,6 +4,8 @@
   const embedded = document.querySelector('#family-data');
   const pageSeed = embedded ? JSON.parse(embedded.textContent) : null;
   const researchPage = document.querySelector('#research-sources');
+  const mapSeed = document.querySelector('#family-map-evidence');
+  const mapEvidence = mapSeed ? JSON.parse(mapSeed.textContent) : null;
   const STORAGE_KEY = embedded ? `arhived-case-${location.pathname}` : 'arhived-family-v1';
   const colors = ['#a65d39', '#63765d', '#9d7841', '#717e91', '#986e76', '#6f8881'];
   const statusLabels = { documented: 'По документу', family: 'Со слов семьи', hypothesis: 'Гипотеза', demo: 'Вымышленный пример' };
@@ -97,7 +99,31 @@
   function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); storageAvailable = true; $('#save-state').textContent = 'Сохранено в этом браузере'; } catch { storageAvailable = false; $('#save-state').textContent = 'Локальное сохранение недоступно — экспортируйте JSON'; toast('Изменения работают в текущей вкладке. Для сохранения скачайте JSON.'); } }
   const matchesPerson = e => selected === 'all' || e.personId === selected || e.participants?.includes(selected);
   function sourceHTML(e) { return `<span class="status-chip ${e.status === 'hypothesis' ? 'hypothesis' : ''}">${statusLabels[e.status]}</span><div class="record-source">${researchPage ? `<button type="button" class="quiet" data-event-source="${esc(e.id)}">Просмотреть документ</button>` : esc(e.source)}${e.url ? `<br><a href="${esc(safeURL(e.url))}" target="_blank" rel="noopener noreferrer">Открыть источник ↗</a>` : ''}</div>`; }
-  function locationAt(p) { if (year < p.birth || (p.death !== null && year > p.death)) return null; return eventsFor(p.id).filter(e => e.type !== 'historical' && validYear(e.year) && Number.isFinite(e.lat) && Number.isFinite(e.lon) && e.year <= year).at(-1) || null; }
+  function mapPoints(p) {
+    const evidence = mapEvidence[p.id] || [];
+    const linkedIds = new Set(evidence.map(point => point.eventId));
+    const added = eventsFor(p.id).filter(e => !linkedIds.has(e.id) && e.type !== 'historical'
+      && Number.isFinite(e.lat) && Number.isFinite(e.lon));
+    return [...evidence, ...added].sort((a, b) => (a.year ?? -Infinity) - (b.year ?? -Infinity));
+  }
+  function locationAt(p) {
+    if (p.birth !== null && year < p.birth) return null;
+    if (mapEvidence) return mapPoints(p).filter(point => point.year === null || point.year <= year).at(-1) || null;
+    if (p.death !== null && year > p.death) return null;
+    return eventsFor(p.id).filter(e => e.type !== 'historical' && validYear(e.year)
+      && Number.isFinite(e.lat) && Number.isFinite(e.lon) && e.year <= year).at(-1) || null;
+  }
+  function mapRecord(p, at) {
+    const points = mapPoints(p);
+    if (!points.length) return '<p>Место пока неизвестно.</p>';
+    const current = at ? `<p>Метка на карте: ${esc(at.place)} · ${at.year ?? 'без даты'}</p>`
+      : '<p>К выбранному году сведений о месте нет.</p>';
+    return `${current}<details><summary>Известные места и версии</summary><ul class="map-evidence-list">${points.map(point => {
+      const event = data.events.find(e => e.id === (point.eventId || point.id));
+      return `<li><strong>${esc(point.place)}</strong> · ${point.year ?? 'без даты'} · ${statusLabels[point.status]}
+        <p>${esc(point.note)}</p>${event ? sourceHTML(event) : ''}</li>`;
+    }).join('')}</ul></details>`;
+  }
   function renderHeader() {
     document.title = `${data.family.title} — Архивед`; $('#family-title').textContent = data.family.title; $('#monogram').textContent = [...data.family.title.replace(/^История семьи\s*/i, '').trim()][0] || 'А';
     const [min, max] = bounds(); $('#family-subtitle').textContent = `${data.people.length} человек · ${data.events.length} записей · ${min}–${max}`;
@@ -119,7 +145,7 @@
     $('#people-list').innerHTML = data.people.map(p => { const at = locationAt(p); let location = at ? at.place : year < p.birth ? 'Ещё не родился / не родилась' : p.death !== null && year > p.death ? 'Жизненный путь завершён' : p.residencePlace ? `${p.geographyStatus === 'hypothesis' ? 'Ориентир' : 'Без даты'}: ${p.residencePlace}` : 'Место пока неизвестно'; return `<button class="person-card ${selected === p.id ? 'is-selected' : ''}" data-person="${esc(p.id)}" aria-pressed="${selected === p.id}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><span class="person-info"><strong>${esc(p.name)}</strong><small>${esc(lifespan(p))}</small><span class="person-location"><i style="background:${color(p.id)}"></i>${esc(location)}</span></span></button>`; }).join('') || '<p class="empty-state">Добавьте первого родственника в редакторе.</p>';
     if (selected === 'all') { $('#selected-record').innerHTML = '<p class="eyebrow">ВЗГЛЯД НА ВСЮ СЕМЬЮ</p><p>Выберите имя в списке или метку на карте, чтобы увидеть запись о человеке.</p>'; return; }
     const p = person(selected), at = locationAt(p);
-    $('#selected-record').innerHTML = `<h3>${esc(p.name)}</h3>${geographyHTML(p)}${p.notes ? `<p>${esc(p.notes)}</p><span class="status-chip">${statusLabels[p.status]}</span>` : ''}${at ? `<p>${esc(at.place)} · последняя запись: ${at.year}</p><p>${esc(at.note)}</p>${sourceHTML(at)}<p class="field-note">Это последняя известная точка, а не подтверждение непрерывного проживания до выбранного года.</p>` : '<p>На выбранный год нет подходящей записи о месте проживания. Попробуйте изменить год.</p>'}`;
+    $('#selected-record').innerHTML = `<h3>${esc(p.name)}</h3>${geographyHTML(p)}${p.notes ? `<p>${esc(p.notes)}</p><span class="status-chip">${statusLabels[p.status]}</span>` : ''}${mapEvidence ? mapRecord(p, at) : at ? `<p>${esc(at.place)} · последняя запись: ${at.year}</p><p>${esc(at.note)}</p>${sourceHTML(at)}<p class="field-note">Это последняя известная точка, а не подтверждение непрерывного проживания до выбранного года.</p>` : '<p>На выбранный год нет подходящей записи о месте проживания. Попробуйте изменить год.</p>'}`;
   }
   function renderEvents() {
     const events = data.events.filter(e => (e.year === null || e.year <= year) && matchesPerson(e)).sort((a,b) => (b.year ?? -Infinity) - (a.year ?? -Infinity));
@@ -128,7 +154,9 @@
   }
   const project = (lon, lat) => [(lon + 180) * 4, (90 - lat) * 4];
   function fitMap() {
-    const events = data.events.filter(e => Number.isFinite(e.lat) && Number.isFinite(e.lon) && (selected === 'all' || e.personId === selected));
+    const events = mapEvidence
+      ? data.people.filter(p => selected === 'all' || p.id === selected).flatMap(mapPoints)
+      : data.events.filter(e => Number.isFinite(e.lat) && Number.isFinite(e.lon) && (selected === 'all' || e.personId === selected));
     if (!events.length) { view = { x: 750, y: 95, w: 430, h: 250 }; drawMap(); return; }
     const points = events.map(e => project(e.lon, e.lat));
     const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
@@ -138,10 +166,40 @@
     if (w / h < aspect) w = h * aspect; else h = w / aspect;
     view = { x: cx - w / 2, y: cy - h / 2, w, h }; drawMap();
   }
+  function drawEvidenceMarkers(visible, unit) {
+    const clusters = new Map();
+    for (const p of visible) {
+      const point = locationAt(p);
+      if (!point) continue;
+      const key = `${point.lat},${point.lon}`;
+      if (!clusters.has(key)) clusters.set(key, []);
+      clusters.get(key).push({ p, point });
+    }
+    $('#routes-layer').replaceChildren();
+    $('#places-layer').replaceChildren();
+    $('#markers-layer').innerHTML = [...clusters.values()].flatMap(group => {
+      const columns = Math.min(4, group.length);
+      const rows = Math.ceil(group.length / columns);
+      return group.map(({ p, point }, index) => {
+        const [x, y] = project(point.lon, point.lat);
+        const nameX = x + (index % columns - (columns - 1) / 2) * 25 * unit;
+        const nameY = y + (Math.floor(index / columns) - (rows - 1) / 2) * 25 * unit;
+        const description = esc(`${p.name} · ${point.place} · ${point.year ?? 'без даты'} · ${statusLabels[point.status]}`);
+        return `<g class="person-marker evidence-marker ${point.status} ${p.id === selected ? 'selected' : ''}"
+          role="button" tabindex="0" aria-label="${description}" data-person="${esc(p.id)}">
+          <title>${description}</title>
+          <line x1="${x}" y1="${y}" x2="${nameX}" y2="${nameY}" class="evidence-leader"/>
+          <circle class="evidence-pin" cx="${nameX}" cy="${nameY}" r="${11 * unit}"/>
+          <text x="${nameX}" y="${nameY}" text-anchor="middle" dominant-baseline="central" font-size="${8.5 * unit}">${esc(initials(p.name))}</text>
+        </g>`;
+      });
+    }).join('');
+  }
   function drawMap() {
     const map = $('#family-map'); map.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
     const unit = Math.max(view.w / (map.clientWidth || 800), view.h / (map.clientHeight || 470));
     const visible = data.people.filter(p => selected === 'all' || p.id === selected);
+    if (mapEvidence) { drawEvidenceMarkers(visible, unit); return; }
     const routes = [];
     for (const p of visible) { const es = eventsFor(p.id).filter(e => e.type !== 'historical' && validYear(e.year) && Number.isFinite(e.lat) && Number.isFinite(e.lon) && e.year <= year); const pts = es.map(e => project(e.lon, e.lat)); if (pts.length > 1) routes.push(`<polyline class="route" stroke="${color(p.id)}" points="${pts.map(a => a.join(',')).join(' ')}"/>`); }
     $('#routes-layer').innerHTML = routes.join('');
@@ -222,6 +280,7 @@
     selected = personId;
     if (pageSeed && selected !== 'all' && $('#branch-filter') && person(selected).group) $('#branch-filter').value = person(selected).group;
     $('#person-filter').value=selected; renderYear(); renderStory();
+    if (mapEvidence && activeTab === 'map') fitMap();
     if (focusedContainer) [...focusedContainer.querySelectorAll('[data-person]')].find(el => el.dataset.person === personId)?.focus({ preventScroll: true });
   }
   function stopPlayback() { clearInterval(playback); playback=null; $('#play').textContent='▶'; $('#play').setAttribute('aria-label','Воспроизвести временную шкалу'); }
@@ -229,7 +288,7 @@
   function switchTab(tab) {
     stopPlayback(); activeTab=tab;
     for(const key of tabs) { const active=key===tab; $(`#tab-${key}`).setAttribute('aria-selected',active); $(`#tab-${key}`).tabIndex=active?0:-1; $(`#${key}-panel`).hidden=!active; }
-    if(tab==='map') requestAnimationFrame(drawMap);
+    if(tab==='map') requestAnimationFrame(mapEvidence ? fitMap : drawMap);
   }
   $('#year-range').addEventListener('input',e=>{stopPlayback();setYear(Number(e.target.value));});
   $('#year-input').addEventListener('change',e=>{stopPlayback();setYear(Number(e.target.value));});

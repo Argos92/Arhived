@@ -76,3 +76,29 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+.evidence-marker .evidence-pin {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.evidence-marker.hypothesis .evidence-pin {
+  stroke-dasharray: 2 2;
+}
+
+.evidence-marker .evidence-leader {
+  stroke: var(--muted);
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.evidence-marker:is(:hover, :focus-visible, .selected) .evidence-pin {
+  fill: #ffefd7;
+  stroke-width: 3;
+}
+
+.map-evidence-list > li {
+  margin-block: 8px;
+}
