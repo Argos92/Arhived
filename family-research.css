@@ -153,3 +153,22 @@
   font-size: 12px;
   font-weight: 600;
 }
+
+.tree-person[style*="--parent-color"] {
+  border-bottom: 5px solid var(--parent-color);
+}
+
+.tree-edges .tree-parent-link path {
+  stroke: var(--parent-color);
+  stroke-width: 2;
+}
+
+.tree-parent-link circle {
+  fill: var(--parent-color);
+  stroke: var(--paper);
+  stroke-width: 1;
+}
+
+.tree-parent-link.is-muted {
+  opacity: 0.24;
+}

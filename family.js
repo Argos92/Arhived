@@ -321,7 +321,37 @@
         : width / (row.length + 1) * (index + 1);
       positions.set(p.id, { x: center - cardWidth / 2, y: depth * rowStep + headingHeight });
     }));
-    const lines = treePeople.flatMap(p => p.parentIds.filter(parent => treeIds.has(parent)).map(parent => { const a=positions.get(parent), b=positions.get(p.id); const relation = data.relations?.find(r => r.type === 'parent-child' && r.from === parent && r.to === p.id); return `<path class="relation-${relation?.status || 'documented'}" d="M${a.x + cardWidth / 2} ${a.y + cardHeight} V${a.y + cardHeight + 22} H${b.x + cardWidth / 2} V${b.y}"/>`; })).join('');
+    const parentColors = new Map();
+    const parentTracks = new Map();
+    if (hasGenerations) {
+      const palette = ['#9e3246', '#225b95', '#34704b', '#82549d', '#9a530d',
+        '#00757c', '#654738', '#475089', '#9d346e', '#546719', '#8e3d18', '#305b57',
+        '#695483', '#8f5305'];
+      const parentIds = new Set(data.people.flatMap(p => p.parentIds));
+      data.people.filter(p => parentIds.has(p.id)).forEach((p, index) => {
+        parentColors.set(p.id, palette[index % palette.length]);
+      });
+      for (const row of rows) {
+        const parents = row.filter(p => treePeople.some(child => child.parentIds.includes(p.id)));
+        parents.forEach((p, index) => parentTracks.set(p.id, 12 + index * 46 / Math.max(1, parents.length - 1)));
+      }
+    }
+    const lines = treePeople.flatMap(child => {
+      const parents = child.parentIds.filter(id => treeIds.has(id));
+      return parents.map((parent, index) => {
+        const a = positions.get(parent), b = positions.get(child.id);
+        const relation = data.relations?.find(r => r.type === 'parent-child' && r.from === parent && r.to === child.id);
+        const status = relation?.status || 'documented';
+        const track = a.y + cardHeight + (parentTracks.get(parent) ?? 22);
+        const targetX = b.x + cardWidth / 2 + (hasGenerations ? (index - (parents.length - 1) / 2) * 20 : 0);
+        const path = `M${a.x + cardWidth / 2} ${a.y + cardHeight} V${track} H${targetX} V${b.y}`;
+        if (!hasGenerations) return `<path class="relation-${status}" d="${path}"/>`;
+        const emphasis = selected !== 'all' && selected !== parent && selected !== child.id ? ' is-muted' : '';
+        return `<g class="tree-parent-link${emphasis}" data-parent="${esc(parent)}" data-child="${esc(child.id)}"
+          style="--parent-color:${parentColors.get(parent)}"><path class="relation-${status}" d="${path}"/>
+          <circle cx="${targetX}" cy="${b.y - 4}" r="3"/></g>`;
+      });
+    }).join('');
     const marriageLines = marriages.map(({ from, to }) => {
       const a = positions.get(from), b = positions.get(to);
       if (a.y !== b.y) return '';
@@ -332,7 +362,7 @@
       style="top:${index * rowStep}px;height:${rowStep - 14}px"><span class="tree-generation-label"
       role="heading" aria-level="3">Поколение ${index + 1}</span></div>`).join('') : '';
     const tree = $('#family-tree'); tree.style.width = `${width}px`; tree.style.height = `${height}px`;
-    tree.innerHTML = bands + `<svg class="tree-edges" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines}${marriageLines}</svg>` + treePeople.map(p => { const pos=positions.get(p.id); return `<button class="tree-person ${selected===p.id?'is-selected':''}" title="${esc(p.name)}" data-person="${esc(p.id)}" style="left:${pos.x}px;top:${pos.y}px;width:${cardWidth}px;height:${cardHeight}px" aria-pressed="${selected===p.id}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><strong>${esc(p.name)}</strong><small>${esc(lifespan(p))}</small>${pageSeed ? `<span class="status-chip">${statusLabels[p.status]}</span>` : ''}</button>`; }).join('');
+    tree.innerHTML = bands + `<svg class="tree-edges" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines}${marriageLines}</svg>` + treePeople.map(p => { const pos=positions.get(p.id); return `<button class="tree-person ${selected===p.id?'is-selected':''}" title="${esc(p.name)}" data-person="${esc(p.id)}" style="left:${pos.x}px;top:${pos.y}px;width:${cardWidth}px;height:${cardHeight}px${parentTracks.has(p.id) ? `;--parent-color:${parentColors.get(p.id)}` : ''}" aria-pressed="${selected===p.id}"><span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span><strong>${esc(p.name)}</strong><small>${esc(lifespan(p))}</small>${pageSeed ? `<span class="status-chip">${statusLabels[p.status]}</span>` : ''}</button>`; }).join('');
     if (mapEvidence && lastTreeBranch !== branch && marriages.length) {
       const firstMarriage = marriages[0];
       const left = positions.get(firstMarriage.from);
